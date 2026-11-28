@@ -36,7 +36,7 @@ export function registerIngest(app: FastifyInstance) {
   app.post("/api/ingest/items", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
     if (!authorized(req)) return unauthorized(reply);
-    if (limited(`items:${req.ip}`, 10)) return reply.code(429).header("Retry-After", "60").send({ ok: false, error: "rate limited" });
+    if (limited(`items:${req.ip}`, 60)) return reply.code(429).header("Retry-After", "60").send({ ok: false, error: "rate limited" });
     try {
       return await ingestItems((req.body ?? {}) as never);
     } catch (error) {

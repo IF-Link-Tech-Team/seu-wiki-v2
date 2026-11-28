@@ -165,6 +165,8 @@ export async function checkMpAccount(sourceId: string, reason: "schedule" | "man
 
 /** Every enabled account is checked once per its interval (the paid list call is the cost). */
 export async function scheduleMpReconcile(now = new Date()) {
+  const dajialaEnabled = process.env.MP_DAJIALA_ENABLED;
+  if (dajialaEnabled === "false" || dajialaEnabled === "0") return { enqueued: 0 };
   const rows = await sql<{ id: string }[]>`
     SELECT s.id FROM sources s WHERE s.kind = 'mp_account' AND s.enabled
       AND (s.last_fetch_at IS NULL OR s.last_fetch_at <= ${now}::timestamptz - make_interval(mins => s.interval_minutes))
