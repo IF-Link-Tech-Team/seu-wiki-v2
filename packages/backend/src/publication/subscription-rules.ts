@@ -1,5 +1,7 @@
+import { extractTopics, ANNOTATION_VERSION } from "./subscription-topics.ts";
 import { SUBSCRIPTION_TAXONOMY as TAX } from "@aihot/industry/subscription-v2";
 import { TAG_SYNONYMS } from "@aihot/industry/taxonomy";
+import { parsePresentation } from "@aihot/contracts/subscription-presentation";
 import type { SubscriptionAnnotation, SubscriptionEvidence, SubscriptionProfile } from "@aihot/contracts/subscription";
 import { CHILD_TOPIC_NAMES, LEGACY_TOPIC_GROUP_IDS, OPTIMIZED_TOPIC_GROUPS, OPTIMIZED_TOPIC_NAMES } from "@aihot/industry/subscription-onboarding";
 
@@ -46,8 +48,6 @@ const aliases: Record<string, string[]> = (() => {
   return out;
 })();
 
-/** 标题命中即精准、摘要里出现却常是附带提到的泛化词：只在标题里参与召回（"毕业生离校""创业大赛""投稿须知"照常命中）。 */
-const TITLE_ONLY_WORDS = new Set(["毕业", "创业", "投稿"]);
 
 /** 旧画像/旧模型词里的主题名归一到聚合词；细分词本身已是词表节点，不再归一到所属大类；不认识的原样返回，由校验层处置。 */
 export function canonicalTopicName(name: string): string {
@@ -80,6 +80,8 @@ export function migrateLegacySubscription(profile: SubscriptionProfile): Subscri
 /** Accept only dictionary IDs; groups expand to leaves, never to identity constraints. */
 export function normalizeSubscriptionProfile(raw: unknown): SubscriptionProfile {
   const p = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  let presentation: SubscriptionProfile["presentation"];
+  try { if (p.presentation !== undefined) presentation = parsePresentation(p.presentation); } catch { /* Invalid display settings never change subscription eligibility. */ }
   const optimized = p.mode === "interest" || p.mode === "identity_all";
   const selectedGroups = optimized && Array.isArray(p.topicGroups)
     ? OPTIMIZED_TOPIC_GROUPS.filter(g => (p.topicGroups as unknown[]).map(id => LEGACY_TOPIC_GROUP_IDS[id as string] ?? id).includes(g.id))
@@ -99,6 +101,7 @@ export function normalizeSubscriptionProfile(raw: unknown): SubscriptionProfile 
     international: ["yes", "no"].includes(String(p.international)) ? String(p.international) : "",
     interests: list("interests", "topic"), publishers: list("publishers", "publisher"), types: list("types", "type"),
     identityNotices: p.identityNotices === true,
+    ...(presentation ? { presentation } : {}),
     ...(optimized ? { mode: p.mode as "interest" | "identity_all", followOwnCollege: p.followOwnCollege === true,
       followColleges: [...new Set((Array.isArray(p.followColleges) ? p.followColleges : []).filter(x => typeof x === "string").slice(0, 10))].filter(c => collegeNames.includes(c)),
       topicGroups: selectedGroups.map(g => g.id), excludedTypes: list("excludedTypes", "type"), excludedLocations: list("excludedLocations", "location") } : {}),
@@ -116,29 +119,28 @@ function snippet(text: string, word: string) {
 
 /** Deterministic local baseline: evidence only from public title/summary and source name.
  * This is not the model annotator and does not claim complete audience/deadline extraction. */
-export function annotateSubscription(input: { title: string; summary: string | null; source: string }, optimized = false): SubscriptionAnnotation {
-  const title = input.title;
+export function annotateSubscription(input: { title: string; summary: string | null; source: string; originalTitle?: string | null }, optimized = false): SubscriptionAnnotation {
+  const title = input.originalTitle?.trim() || input.title;
   const summary = input.summary ?? "";
   const text = `${title}。${summary}`;
   const evidence: SubscriptionEvidence[] = [];
   const warnings: string[] = [];
   const source = input.source.replace(/（本地快照）$/, "");
-  const hit = (label: string, words = [label, ...(aliases[label] ?? [])], sourceOnly = false, titleOnly = false) => {
-    const fields = sourceOnly ? [["来源", source]] : titleOnly ? [["标题", title]] : [["标题", title], ["摘要", summary]];
+  const teacherTraining = /教师[^。]{0,16}(?:教学创新大赛|培训成绩|培训、授课竞赛)/.test(title);
+  const hit = (label: string, words = [label, ...(aliases[label] ?? [])], sourceOnly = false, titleOnly = false, summaryField = summary) => {
+    const fields = sourceOnly ? [["来源", source]] : titleOnly ? [["标题", title]] : [["标题", title], ["摘要", summaryField]];
     for (const [field, value] of fields) for (const word of words) {
-      if (field === "摘要" && TITLE_ONLY_WORDS.has(word)) continue;
       if (contains(label === "AI/机器学习" ? value.replace(/人工智能学院/g, "") : value, word)) {
         evidence.push({ tag: label, field, quote: snippet(value, word) }); return true;
       }
     }
     return false;
   };
-  // Category names are never a fallback for topics; every hit retains its text evidence.
-  // 摘要擦边的主题只认标题：违纪/条件/后果列举（"保研资格""取消学籍""入伍加分""论文要求"）、
-  // 名单摘要列举（"招生方式：硕博连读"）、征集活动动词（"投稿""征稿"）都会在摘要里偶然提到主题词，
-  // 而这些通知的标题必带主题词，标题命中即精准。集合按画像回归发现的新擦边模式持续扩充。
-  const TITLE_ONLY_TOPICS = new Set(["AI/机器学习", "志愿公益", "交换与访学", "研究生培养", "校园服务", "讲座与文化", "硕博连读", "大创", "考研", "学科竞赛", "选课与成绩", "评优评先", "保研", "投稿", "学籍与辅修", "项目申报与基金", "推免", "入伍", "国防与征兵"]);
-  const topics = tags.filter(t => t.dimension === "topic" && (!t.reserved || (optimized && OPTIMIZED_TOPIC_NAMES.has(t.label))) && hit(t.label, undefined, false, TITLE_ONLY_TOPICS.has(t.label))).map(t => t.label);
+  // Topic extraction is centralized in the v5 title-only rules.
+  const topicResult = extractTopics(title, summary);
+  const topics = topicResult.topics;
+  evidence.push(...topicResult.evidence);
+  warnings.push(...topicResult.warnings);
   const publishers = tags.filter(t => t.dimension === "publisher" && hit(t.label, undefined, true)).map(t => t.label);
   const locations = tags.filter(t => t.dimension === "location" && hit(t.label)).map(t => t.label);
   const formats = hit("线上", ["线上", "腾讯会议", "在线参加"]) ? ["线上"] : [];
@@ -146,7 +148,7 @@ export function annotateSubscription(input: { title: string; summary: string | n
   // Types are inferred from title only, with result/report taking precedence over notification.
   const typeRules: [string, RegExp][] = [
     ["结果公示", /公示|获奖名单|评选结果|结果公布/],
-    ["新闻报道", /成功举办|顺利举行|圆满|获批|荣获|来访|回顾|纪实|签约|^(?!.*(?:通知|预告|报名|关于|将|拟|即将|困难资助|困难补助)).*(?:举办|举行|召开|启动|组织参加|开展|莅临|座谈)/],
+    ["新闻报道", /喜报|获.{0,20}奖学金|成功举办|顺利举行|圆满|获批|荣获|来访|回顾|纪实|签约|^(?!.*(?:通知|预告|报名|关于|将|拟|即将|困难资助|困难补助)).*(?:举办|举行|召开|启动|组织参加|开展|莅临|座谈)/],
     ["指南说明", /指南|操作说明|办事流程|常见问题|攻略/],
     ["活动预告", /预告|讲座|讲堂|学术报告|宣讲会|双选会|活动报名|关于召开|关于举办/],
     ["机会招募", /招募|招新|招聘|申报|申请|报名|招生|选拔/],
@@ -160,7 +162,7 @@ export function annotateSubscription(input: { title: string; summary: string | n
   // historical news about students never become eligibility constraints.
   // Commas often join parallel audiences ("本科生，硕士生和博士生"). Stop only at
   // an actual sentence boundary so a partial first item never becomes a hard restriction.
-  const clauses = [...text.matchAll(/(?<!不|非)(?:仅限|面向|(?:适用|参加|申报|申请|报名|资助)对象(?:\s*[：:]\s*|为|是|包括)?)([^。！？；;\n]{1,180})/g)].map(m => m[1]);
+  const clauses = types.includes("新闻报道") ? [] : [...text.matchAll(/(?<!不|非)(?:仅限|面向|(?:适用|参加|申报|申请|报名|资助)对象(?:\s*[：:]\s*|为|是|包括)?)([^。！？；;\n]{1,180})/g)].map(m => m[1]);
   const degrees: string[] = [], colleges: string[] = [], years: string[] = [];
   let schoolwide = false, internationalOnly = false, staffOnly = false;
   for (const clause of clauses) {
@@ -189,6 +191,21 @@ export function annotateSubscription(input: { title: string; summary: string | n
       else warnings.push("对象句中的学院指代待核对");
     }
   }
+  // 只有直接修饰办理事项的对象才作资格依据。明确对象句优先，机构名称和报道人物不作限制。
+  if (!clauses.length && !types.includes("新闻报道") && !/分享|回顾|不限身份|除外|不含|联合|共同|中外|师生|面向全校/.test(text)) {
+    const subject = title.match(/(国际学生)?(本科生|硕士研究生|博士研究生|硕士生|博士生|研究生)(?:毕业及学位审核|毕业审核|工程训练综合能力竞赛报名|医保补助|困难资助申请|困难补助申请|选课通知)/);
+    const parallelDegrees = new Set(title.replace(/研究生院|研究生会/g, "").match(/本科|硕士|博士|(?<!硕士|博士)研究生/g));
+    if (subject && parallelDegrees.size === 1 && !/中国学生|中国籍学生|国内学生|本研|硕博|或|以及/.test(title)) {
+      const degree = subject[2];
+      degrees.push(...(degree === "研究生" ? ["硕士生", "博士生"] : [degree!.replace("研究生", "生")]));
+      if (subject[1]) internationalOnly = true;
+      evidence.push({ tag: "适用对象", field: "标题中的办理对象", quote: subject[0] });
+    }
+    if (teacherTraining && /参赛教师.*遴选/.test(title)) {
+      staffOnly = true;
+      evidence.push({ tag: "教职工对象", field: "标题中的遴选对象", quote: title });
+    }
+  }
   if (clauses.length && !schoolwide && !colleges.length && publishers.some(p => collegeNames.includes(p))) warnings.push("学院发布的对象句未明确是否跨院开放");
   if (schoolwide && publishers.includes("成贤学院")) warnings.push("全校的学校范围需核对（成贤学院信源）");
   if (/具体.*资格|符合条件者|资格.*附件/.test(text)) warnings.push("具体资格仍需核对附件或原文");
@@ -205,7 +222,7 @@ export function annotateSubscription(input: { title: string; summary: string | n
   if (!topics.length) warnings.push("尚未识别主题，需人工标注");
   if (!degrees.length && !colleges.length && !years.length && !schoolwide && !internationalOnly && !staffOnly) warnings.push("适用对象未明确");
   if (!types.length) warnings.push("内容类型待确认");
-  return { version: TAX.version, topics: [...new Set(topics)], publishers, types, actions, locations, formats,
+  return { version: ANNOTATION_VERSION, primaryTopics: topicResult.primaryTopics, relatedTopics: topicResult.relatedTopics, topics: [...new Set(topics)], publishers, types, actions, locations, formats,
     audience: { degrees: [...new Set(degrees)], colleges: [...new Set(colleges)], years: [...new Set(years)], schoolwide, internationalOnly, staffOnly },
     deadline, evidence, warnings: [...new Set(warnings)] };
 }

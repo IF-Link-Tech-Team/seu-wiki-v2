@@ -326,6 +326,7 @@ test("订阅画像：账号隔离、严格校验、乐观锁、清除与试验�
     degree: "硕士生", college: "", enrollmentYear: "2025", international: "no",
     interests: ["topic:AI/机器学习"], publishers: [], types: [], identityNotices: false,
     mode: "interest", followOwnCollege: false, topicGroups: [], excludedTypes: [], excludedLocations: [],
+    presentation: { view: "columns", columns: [{ name: "AI", topics: ["topic:AI/机器学习"] }, { name: "讲座", topics: ["topic:讲座与文化"] }] },
   };
   const noCsrf = await app_.inject({ method: "PUT", url: "/api/member/subscription-profile", headers: { cookie, origin: "http://localhost" }, payload: { profile, revision: 0 } });
   assert.equal(noCsrf.statusCode, 403);
@@ -336,6 +337,10 @@ test("订阅画像：账号隔离、严格校验、乐观锁、清除与试验�
   const saved = await app_.inject({ method: "PUT", url: "/api/member/subscription-profile", headers: { cookie, origin: "http://localhost", "x-csrf-token": csrf }, payload: { profile, revision: 0 } });
   assert.equal(saved.statusCode, 200);
   assert.equal(saved.json().revision, 1);
+  const restored = await app_.inject({ method: "GET", url: "/api/member/subscription-profile", headers: { cookie } });
+  assert.deepEqual(restored.json().profile.presentation, profile.presentation);
+  const invalidPresentation = await app_.inject({ method: "PUT", url: "/api/member/subscription-profile", headers: { cookie, origin: "http://localhost", "x-csrf-token": csrf }, payload: { profile: { ...profile, presentation: { ...profile.presentation, columns: [{ name: "非法", topics: ["topic:not-real"] }, profile.presentation.columns[1]] } }, revision: 1 } });
+  assert.equal(invalidPresentation.statusCode, 400);
   assert.equal(saved.json().taxonomyVersion, "2026-11-14-v4");
   const stale = await app_.inject({ method: "PUT", url: "/api/member/subscription-profile", headers: { cookie, origin: "http://localhost", "x-csrf-token": csrf }, payload: { profile, revision: 0 } });
   assert.equal(stale.statusCode, 409);

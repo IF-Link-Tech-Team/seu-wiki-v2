@@ -1,4 +1,19 @@
+import type { ActivitySchedule } from "./site.ts";
+import type { PublishedAtPrecision } from "./time.ts";
+
+export interface SubscriptionColumn {
+  name: string;
+  topics: string[];
+  groupId?: string;
+}
+
+export interface SubscriptionPresentation {
+  view: "columns" | "timeline";
+  columns: [SubscriptionColumn, SubscriptionColumn];
+}
+
 export interface SubscriptionProfile {
+  presentation?: SubscriptionPresentation;
   degree: string;
   college: string;
   enrollmentYear: string;
@@ -16,8 +31,10 @@ export interface SubscriptionProfile {
   excludedLocations?: string[];
 }
 
-export interface SubscriptionEvidence { tag: string; field: string; quote: string }
+export interface SubscriptionEvidence { tag: string; field: string; quote: string; ruleId?: string }
 export interface SubscriptionAnnotation {
+  primaryTopics?: string[];
+  relatedTopics?: string[];
   version: string;
   topics: string[];
   publishers: string[];
@@ -36,6 +53,10 @@ export interface SubscriptionItem {
   summary: string | null;
   source: string;
   publishedAt: string;
+  publishedAtPrecision?: PublishedAtPrecision;
+  selected?: boolean;
+  score?: number | null;
+  activitySchedule?: ActivitySchedule;
   annotation: SubscriptionAnnotation;
   lane: "matched" | "possible" | "excluded";
   reasons: string[];
@@ -51,5 +72,8 @@ export interface SubscriptionResponse {
   items: SubscriptionItem[];
   page: number;
   pageCount: number;
+  pagination?: "items" | "days";
+  dayCounts?: Record<string, number>;
+  upcoming?: Array<{ item: SubscriptionItem; deadline: string }>;
   quality: { noTopics: number; unknownAudience: number; missingSummary: number };
 }

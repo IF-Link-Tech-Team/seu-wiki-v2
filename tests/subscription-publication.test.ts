@@ -7,12 +7,68 @@ import { publishArticle } from "@aihot/backend/publication/publish";
 import { buildApp } from "../apps/api/src/app.ts";
 
 import { randomUUID } from "node:crypto";
+import { beijingDate, toBeijingIso } from "@aihot/contracts/time";
+import { loadActivitySchedulesForItems } from "@aihot/backend/publication/activity";
 import { upsertMember, createMemberSession } from "@aihot/backend/member/auth";
 let sessionCookie = "";
 let expiredCookie = "";
 const key=tag();const source=`test-subscription-${key}`;const app=await buildApp();
 const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
 const ids:string[]=[];
+
+test("按日期分页完整，截止提醒跨分页且响应取消，旧分页兼容", async () => {
+  const marker = `${key}-columns`;
+  const created: string[] = [];
+  const deadline = toBeijingIso(Date.now() + 48 * 3600000);
+  const baseDate = new Date(`${day}T12:00:00+08:00`);
+  for (let i = 0; i < 37; i++) {
+    const offset = i < 30 ? 1 : i - 28;
+    const published = new Date(baseDate.getTime() - offset * 86400000);
+    const title = `人工智能讲座${marker}-${i}`;
+    const { articleId } = await upsertMaterial({ sourceId: source, url: `https://example.com/${marker}-${i}`, title, bodyText: "private", bodyStatus: "ok", via: "fetch", publishedAt: published });
+    const output = i === 36 ? { editorial: { kind: "activity_registration", evidence: "讲座报名", decision: "candidate", activities: [{ name: "人工智能讲座", registrationEnd: { evidence: "截止时间", value: deadline, precision: "second" } }] } } : {};
+    await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,score,selected,output)
+      VALUES (${articleId},1,'rule','pass','academic',${title},'面向全校学生。欢迎参加。',90,true,${sql.json(output)})`;
+    await publishArticle(articleId, { releasedAt: published });
+    await sql`UPDATE publications SET timeline_at=${published} WHERE article_id=${articleId}`;
+    created.push(articleId);
+  }
+  const payload = { profile: { interests: ['topic:AI/机器学习'] }, lane: 'feed', q: marker, pagination: 'days' };
+  const request = (extra = {}) => app.inject({ method: 'POST', headers: { cookie: sessionCookie }, url: '/api/site/subscription-preview', payload: { ...payload, ...extra } });
+  try {
+    const first = await request({ page: 1 });
+    assert.equal(first.statusCode, 200, first.body);
+    const a = first.json();
+    assert.equal(a.items.length, 34);
+    assert.equal(Object.keys(a.dayCounts).length, 5);
+    assert.equal(a.dayCounts[beijingDate(baseDate.getTime() - 86400000)], 30);
+    assert.equal(a.pageCount, 2);
+    assert.deepEqual(a.upcoming.map((x: { item: { id: string } }) => x.item.id), [created[36]]);
+    assert.ok(!a.items.some((x: { id: string }) => x.id === created[36]));
+    const b = (await request({ page: 2 })).json();
+    assert.equal(b.items.length, 3);
+    assert.equal(new Set([...a.items, ...b.items].map(x => x.id)).size, 37);
+    assert.deepEqual(b.upcoming, a.upcoming);
+    assert.equal(b.items.find((x: { id: string }) => x.id === created[36]).activitySchedule.activities[0].registrationEnd.value, deadline);
+    assert.equal((await request({ pagination: 'items', page: 1 })).json().items.length, 25);
+    const searched = (await request({ q: `${marker}-0` })).json();
+    assert.equal(searched.items.length, 1);
+    assert.deepEqual(searched.upcoming, []);
+    const fallback = (await request({ page: 99 })).json();
+    assert.equal(fallback.page, 2);
+    assert.deepEqual(fallback.items.map((x: { id: string }) => x.id), b.items.map((x: { id: string }) => x.id));
+    const story = await sql<{ id: number }[]>`INSERT INTO stories (public_id, title) VALUES (${randomUUID()}, 'subscription schedule test') RETURNING id`;
+    const cancel = { editorial: { kind: 'activity_update', evidence: '活动取消', decision: 'review', update: 'cancelled', activities: [{ name: '人工智能讲座' }] } };
+    await sql`UPDATE publications SET story_id=${story[0]!.id} WHERE article_id IN ${sql([created[35]!, created[36]!])}`;
+    await sql`UPDATE analyses SET output=${sql.json(cancel)} WHERE article_id=${created[35]!}`;
+    const schedules = await loadActivitySchedulesForItems([created[35]!, created[36]!], { channel: 'all', category: null, tag: null }, new Date());
+    assert.equal(schedules.get(created[36]!)?.notice, '活动已取消');
+    assert.deepEqual((await request()).json().upcoming, []);
+  } finally {
+    await sql`UPDATE publications SET visibility='withdrawn' WHERE article_id IN ${sql(created)}`;
+  }
+});
+
 before(async()=>{
   process.env.SUBSCRIPTION_EXPERIMENT_ENABLED="true";
   const id=await upsertMember({uuid:randomUUID(),sub:`sub-${key}`,email:null,name:"Test"});

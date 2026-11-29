@@ -35,7 +35,7 @@ test("title-only generic words keep headline recall and stop summary false hits"
   // 推免通知的标准写法把“推荐免试”拆开，靠精确别名命中
   assert.ok(at("关于做好2025年推荐优秀应届本科毕业生免试攻读研究生工作的通知").topics.includes("保研"));
   // 大类整选仍覆盖其细分词，即使该词只认标题
-  const startup=at("关于举办创业大赛的通知");assert.ok(startup.topics.includes("就业服务")&&startup.topics.includes("创业"));
+  const startup=at("关于举办创业大赛的通知");assert.ok(startup.topics.includes("学科竞赛")&&!startup.topics.includes("就业服务"));
   const submission=at("投稿须知");assert.ok(submission.topics.includes("论文发表")&&submission.topics.includes("投稿"));
   assert.ok(at("关于评选优秀青年志愿者的通知").topics.includes("志愿公益"));
   assert.ok(at("机器人大赛校内选拔").topics.includes("学科竞赛"));

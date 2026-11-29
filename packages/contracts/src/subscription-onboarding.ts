@@ -37,6 +37,7 @@ export function fromOptimizedProfile(raw: unknown, previous?: SubscriptionProfil
   }
   return {
     degree: identity.degree, college: identity.college, enrollmentYear: identity.enrollmentYear,
+    ...(previous?.presentation ? { presentation: previous.presentation } : {}),
     international: previous?.international ?? "", identityNotices: false, types: [],
     interests: selected(preferences.topics, names("topic"), "兴趣").map(v => `topic:${v}`),
     publishers: selected(preferences.publishers, names("publisher"), "关注机构").map(v => `publisher:${v}`),
