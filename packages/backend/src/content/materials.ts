@@ -4,6 +4,7 @@ import { sql, type Db } from "../db.ts";
 import { newArticleId, sha256, stableJson } from "../lib/ids.ts";
 import { identityKeyForUrl } from "../lib/url.ts";
 import { collapseWhitespace } from "../lib/text.ts";
+import { upsertArticleFingerprint } from "./fingerprint.ts";
 import type { PublishedAtPrecision } from "@aihot/contracts/time";
 
 export interface MediaItem {
@@ -157,6 +158,9 @@ async function upsertIn(db: Db, m: MaterialInput): Promise<MaterialResult> {
              VALUES (${newId}, 1, ${hash}, ${title}, ${m.bodyText ?? null})`;
     await db`INSERT INTO article_discoveries (article_id, source_id, via, discovered_at)
              VALUES (${newId}, ${m.sourceId}, ${m.via}, ${discoveredAt}) ON CONFLICT DO NOTHING`;
+    if (m.bodyText || m.bodyHtml) {
+      await upsertArticleFingerprint(newId, { url: m.url, bodyText: m.bodyText, bodyHtml: m.bodyHtml }, db);
+    }
     return { articleId: newId, created: true, revised: false, backfill: t.backfill };
   }
 
@@ -186,6 +190,9 @@ async function upsertIn(db: Db, m: MaterialInput): Promise<MaterialResult> {
         ? { ...existing!.raw, ...m.raw } : m.raw;
     if (bodyHtml === existing!.body_html && stableJson(media) === stableJson(existing!.media) && stableJson(raw) === stableJson(existing!.raw)) return unchanged;
     await db`UPDATE articles SET body_html = ${bodyHtml}, media = ${db.json(media as never)}, raw = ${raw == null ? null : db.json(raw as never)}, updated_at = now() WHERE id = ${existing!.id}`;
+    if (bodyText || bodyHtml) {
+      await upsertArticleFingerprint(existing!.id, { url: m.url, bodyText, bodyHtml }, db);
+    }
     return { ...unchanged, enriched: true };
   }
   if (existing!.content_hash === null) {
@@ -222,5 +229,9 @@ async function upsertIn(db: Db, m: MaterialInput): Promise<MaterialResult> {
     RETURNING revision`;
   await db`INSERT INTO article_revisions (article_id, revision, content_hash, title, body_text)
            VALUES (${existing!.id}, ${row!.revision}, ${next}, ${title}, ${bodyText})`;
+  const nextBodyHtml = m.bodyHtml ?? existing!.body_html;
+  if (bodyText || nextBodyHtml) {
+    await upsertArticleFingerprint(existing!.id, { url: m.url, bodyText, bodyHtml: nextBodyHtml }, db);
+  }
   return { articleId: existing!.id, created: false, revised: true, backfill: existing!.backfill };
 }

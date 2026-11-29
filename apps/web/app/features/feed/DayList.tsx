@@ -2,14 +2,21 @@
 // (全部动态, topics, search results, 收藏).
 import { useMemo } from "react";
 import { Link } from "react-router";
-import type { FeedItemSummary } from "@aihot/contracts/site";
+import type { FeedItemSummary, GroupInfo, TimelineFilters } from "@aihot/contracts/site";
 import { IconChevronRight } from "../../components/icons";
 import { beijingDate } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
 import { DayHeader, TimelineSlot } from "./Timeline";
 import { FeedItem } from "./FeedItem";
 
-export function DayList({ items, todayCount = null, showTags = true, animate = false }: { items: FeedItemSummary[]; todayCount?: number | null; showTags?: boolean; animate?: boolean }) {
+export function DayList({ items, groups, filters, todayCount = null, showTags = true, animate = false }: {
+  items: FeedItemSummary[];
+  groups?: Record<string, GroupInfo>;
+  filters?: TimelineFilters;
+  todayCount?: number | null;
+  showTags?: boolean;
+  animate?: boolean;
+}) {
   const readSet = useReadSet();
   const today = beijingDate(Date.now());
   const days = useMemo(() => {
@@ -31,7 +38,7 @@ export function DayList({ items, todayCount = null, showTags = true, animate = f
           <ol className="lg:pt-1">
             {list.map((it) => (
               <TimelineSlot key={it.id} fresh={animate} delay={animate ? Math.min(order++, 12) * 25 : 0}>
-                <FeedItem item={it} read={readSet.has(it.id)} onOpen={markRead} showTags={showTags} />
+                <FeedItem item={it} group={groups?.[it.id] ?? null} filters={filters} read={readSet.has(it.id)} onOpen={markRead} showTags={showTags} />
               </TimelineSlot>
             ))}
           </ol>

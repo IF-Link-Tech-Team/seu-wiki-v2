@@ -22,9 +22,17 @@ import { chatJson } from "../providers/llm.ts";
 import { BudgetExceededError, ReceiptBusyError, completeReceipt } from "../providers/receipts.ts";
 import { embeddingsAvailable, ensureEmbeddings } from "../providers/embeddings.ts";
 import { isHistorical, STALE_ON_DISCOVERY_MS } from "../content/materials.ts";
+import {
+  classifyBodySimilarity,
+  hammingDistance64,
+  normalizeBodyForFingerprint,
+  SIMHASH_MAX_HAMMING,
+  upsertArticleFingerprint,
+} from "../content/fingerprint.ts";
 import { enqueue, QUEUES } from "../jobs/queue.ts";
 import { publishArticle } from "../publication/publish.ts";
 import { mergeStoryInto } from "./merge.ts";
+import { refreshFactOrigin } from "./origin.ts";
 import {
   BATCH_SYSTEM, BatchSchema, PAIR_SYSTEM, PairSchema, RELATE_PROMPT_VERSION, SIGNAL_SYSTEM, STORY_REVIEW_MIN_CONFIDENCE, SignalSchema, TIE_MIN_CONFIDENCE,
   batchUser, firmlyTied, lexicalSimilarity, looksLikeRoundup, pairUser, reportText, sameOccurrence, signalTarget, storyForDevelopment, verdictsByFact,
@@ -52,6 +60,7 @@ interface ArticleRow {
   discovered_at: Date;
   grouped_at: Date | null;
   body_text: string | null;
+  body_html: string | null;
   x_post: { tweetId?: string; replyTo?: string | null; quoted?: { url?: string } | null } | null;
   source_id: string;
   source_name: string;
@@ -363,12 +372,15 @@ async function currentMembership(articleId: string): Promise<{ factId: number; s
 async function resetAutomatic(articleId: string): Promise<number[]> {
   return sql.begin(async (tx) => {
     await tx`SELECT 1 FROM articles WHERE id = ${articleId} FOR UPDATE`;
-    const left = await tx<{ story_id: number }[]>`
-      SELECT DISTINCT f.story_id FROM fact_articles fa JOIN facts f ON f.id = fa.fact_id
+    const left = await tx<{ fact_id: number; story_id: number }[]>`
+      SELECT DISTINCT fa.fact_id, f.story_id FROM fact_articles fa JOIN facts f ON f.id = fa.fact_id
       WHERE fa.article_id = ${articleId} AND NOT fa.manual AND fa.role IN ('primary', 'report') AND f.story_id IS NOT NULL`;
     await tx`DELETE FROM fact_articles WHERE article_id = ${articleId} AND NOT manual`;
     await tx`DELETE FROM story_signals WHERE article_id = ${articleId}`;
-    return left.map((r) => Number(r.story_id));
+    for (const fid of new Set(left.map((r) => Number(r.fact_id)))) {
+      await refreshFactOrigin(tx, fid);
+    }
+    return [...new Set(left.map((r) => Number(r.story_id)))];
   });
 }
 
@@ -409,6 +421,130 @@ async function relatedPosts(a: ArticleRow): Promise<{ sameUrl: PoolRow | null; r
         WHERE b.identity_key = ANY(${ids.map((id) => `x:${id}`)}) AND b.id <> ${a.id} AND ${trusted("fa")}`
     : [];
   return { sameUrl: sameUrl ?? null, referenced };
+}
+
+const CONTENT_MATCH_DAYS = 30;
+type MatchKind = "same_url" | "exact_body" | "ref_link" | "near_body" | "semantic";
+interface DirectContentMatch extends PoolRow {
+  matchKind: Exclude<MatchKind, "semantic">;
+  matchScore: number;
+}
+
+/**
+ * Fast, model-free cross-source deduplication over article_fingerprints:
+ * 1) Exact normalized body match (title-changed reposts with identical core body).
+ * 2) Direct URL citation between website and WeChat MP (when corroborated by body/title overlap).
+ * 3) Near-verbatim body match via 64-bit SimHash recall + 4-gram Jaccard/containment verification.
+ * Borderline matches are returned in `boosted` so the LLM judge always evaluates them.
+ */
+async function findContentMatches(a: ArticleRow): Promise<{ direct: DirectContentMatch | null; boosted: PoolRow[] }> {
+  if (!a.body_text && !a.body_html) return { direct: null, boosted: [] };
+  const fp = await upsertArticleFingerprint(a.id, { url: a.url, bodyText: a.body_text, bodyHtml: a.body_html });
+  const boosted: PoolRow[] = [];
+  const seenFacts = new Set<number>();
+  const addBoost = (r: PoolRow) => {
+    if (seenFacts.has(r.fact_id)) return;
+    seenFacts.add(r.fact_id);
+    boosted.push(r);
+  };
+
+  // 1. Exact normalized body hash match (zero-cost deterministic dedup across sources).
+  if (fp.bodyExactHash) {
+    const [exact] = await sql<PoolRow[]>`
+      SELECT fa.article_id, fa.fact_id, f.story_id, f.title AS fact_title
+      FROM article_fingerprints af
+      JOIN articles b ON b.id = af.article_id
+      JOIN fact_articles fa ON fa.article_id = b.id AND fa.role IN ('primary', 'report')
+      JOIN facts f ON f.id = fa.fact_id
+      JOIN stories st ON st.id = f.story_id AND st.merged_into IS NULL
+      WHERE af.body_exact_hash = ${fp.bodyExactHash}
+        AND af.article_id <> ${a.id}
+        AND b.discovered_at > now() - make_interval(days => ${CONTENT_MATCH_DAYS})
+        AND ${trusted("fa")}
+      ORDER BY coalesce(b.published_at, b.discovered_at) ASC, fa.created_at ASC
+      LIMIT 1`;
+    if (exact) {
+      return {
+        direct: { ...exact, fact_id: Number(exact.fact_id), story_id: Number(exact.story_id), matchKind: "exact_body", matchScore: 1 },
+        boosted: [],
+      };
+    }
+  }
+
+  // 2. Direct citation link match (e.g. WeChat repost citing the official campus website URL, or vice versa).
+  const refRows = await sql<(PoolRow & { title: string; body_text: string | null })[]>`
+    SELECT DISTINCT ON (fa.fact_id) fa.article_id, fa.fact_id, f.story_id, f.title AS fact_title, b.title, b.body_text
+    FROM articles b
+    JOIN fact_articles fa ON fa.article_id = b.id AND fa.role IN ('primary', 'report')
+    JOIN facts f ON f.id = fa.fact_id
+    JOIN stories st ON st.id = f.story_id AND st.merged_into IS NULL
+    LEFT JOIN article_fingerprints af ON af.article_id = b.id
+    WHERE b.id <> ${a.id}
+      AND b.discovered_at > now() - make_interval(days => ${CONTENT_MATCH_DAYS})
+      AND ${trusted("fa")}
+      AND (
+        (${fp.referencedUrls.length > 0} AND b.url = ANY(${fp.referencedUrls}::text[]))
+        OR (af.referenced_urls @> ARRAY[${a.url}]::text[])
+      )
+    ORDER BY fa.fact_id, coalesce(b.published_at, b.discovered_at) ASC
+    LIMIT 6`;
+  for (const r of refRows) {
+    const row: PoolRow = { article_id: r.article_id, fact_id: Number(r.fact_id), story_id: Number(r.story_id), fact_title: r.fact_title };
+    const sim = fp.normalizedBody && r.body_text ? classifyBodySimilarity(fp.normalizedBody, normalizeBodyForFingerprint(r.body_text)) : { kind: "none" as const, score: 0 };
+    const titleSim = lexicalSimilarity(a.title, r.title);
+    if (sim.kind === "exact" || sim.kind === "near" || sim.kind === "candidate" || titleSim >= 0.35) {
+      return { direct: { ...row, matchKind: "ref_link", matchScore: Math.max(sim.score, Math.min(1, Math.round(Math.max(titleSim, 0.9) * 10000) / 10000)) }, boosted: [] };
+    }
+    addBoost(row);
+  }
+
+  // 3. Near-verbatim body match via 64-bit SimHash recall + 4-gram Jaccard/containment check.
+  if (fp.bodySimhash !== null && fp.bodyNormLen >= 100) {
+    const minLen = Math.max(100, Math.floor(fp.bodyNormLen * 0.35));
+    const maxLen = Math.ceil(fp.bodyNormLen * 3.0);
+    const pool = await sql<(PoolRow & { body_simhash: string })[]>`
+      SELECT fa.article_id, fa.fact_id, f.story_id, f.title AS fact_title, af.body_simhash::text AS body_simhash
+      FROM article_fingerprints af
+      JOIN articles b ON b.id = af.article_id
+      JOIN fact_articles fa ON fa.article_id = b.id AND fa.role IN ('primary', 'report')
+      JOIN facts f ON f.id = fa.fact_id
+      JOIN stories st ON st.id = f.story_id AND st.merged_into IS NULL
+      WHERE af.body_simhash IS NOT NULL
+        AND af.article_id <> ${a.id}
+        AND af.body_norm_len BETWEEN ${minLen} AND ${maxLen}
+        AND b.discovered_at > now() - make_interval(days => ${CONTENT_MATCH_DAYS})
+        AND ${trusted("fa")}
+      ORDER BY b.discovered_at DESC
+      LIMIT 4000`;
+    const close = pool
+      .map((r) => ({ row: r, dist: hammingDistance64(fp.bodySimhash!, BigInt(r.body_simhash)) }))
+      .filter((x) => x.dist <= SIMHASH_MAX_HAMMING)
+      .sort((x, y) => x.dist - y.dist)
+      .slice(0, 10);
+    if (close.length > 0) {
+      const bodies = new Map(
+        (await sql<{ id: string; body_text: string | null }[]>`
+          SELECT id, body_text FROM articles WHERE id = ANY(${close.map((c) => c.row.article_id)})`).map((r) => [r.id, r.body_text]),
+      );
+      let bestNear: DirectContentMatch | null = null;
+      for (const { row } of close) {
+        const text = bodies.get(row.article_id);
+        if (!text) continue;
+        const sim = classifyBodySimilarity(fp.normalizedBody, normalizeBodyForFingerprint(text));
+        const normalizedRow: PoolRow = { article_id: row.article_id, fact_id: Number(row.fact_id), story_id: Number(row.story_id), fact_title: row.fact_title };
+        if (sim.kind === "exact" || sim.kind === "near") {
+          if (!bestNear || sim.score > bestNear.matchScore) {
+            bestNear = { ...normalizedRow, matchKind: sim.kind === "exact" ? "exact_body" : "near_body", matchScore: sim.score };
+          }
+        } else if (sim.kind === "candidate") {
+          addBoost(normalizedRow);
+        }
+      }
+      if (bestNear) return { direct: bestNear, boosted: [] };
+    }
+  }
+
+  return { direct: null, boosted };
 }
 
 // ---------------------------------------------------------------------------
@@ -605,7 +741,7 @@ export async function groupArticle(articleId: string, opts: GroupOptions = {}): 
 
 async function decide(articleId: string, opts: GroupOptions): Promise<GroupResult> {
   const [a] = await sql<ArticleRow[]>`
-    SELECT a.id, a.title, a.url, a.published_at, a.published_at_precision, a.discovered_at, a.grouped_at, a.body_text, a.x_post, a.backfill,
+    SELECT a.id, a.title, a.url, a.published_at, a.published_at_precision, a.discovered_at, a.grouped_at, a.body_text, a.body_html, a.x_post, a.backfill,
            s.id AS source_id, s.name AS source_name, s.signal_group_id, s.participation_mode,
            EXISTS (SELECT 1 FROM regroup_pending rp WHERE rp.article_id = a.id) AS regroup_pending
     FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.id = ${articleId}`;
@@ -655,7 +791,10 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
   const newTitle = String(frame?.title || title).slice(0, 60);
 
   const { sameUrl, referenced } = await relatedPosts(a);
+  const contentMatch = sameUrl ? { direct: null, boosted: [] as PoolRow[] } : await findContentMatches(a);
   let verdict: GroupResult["verdict"] = "new-story";
+  let matchKind: MatchKind = "semantic";
+  let matchScore: number | null = null;
   let factId: number | null = null;
   let storyId: number | null = null;
   let cands: CandidateView[] = [];
@@ -664,11 +803,20 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
 
   if (sameUrl) {
     verdict = "same-url";
+    matchKind = "same_url";
+    matchScore = 1;
     factId = sameUrl.fact_id;
     storyId = sameUrl.story_id;
+  } else if (contentMatch.direct) {
+    verdict = "same-fact";
+    matchKind = contentMatch.direct.matchKind;
+    matchScore = contentMatch.direct.matchScore;
+    factId = contentMatch.direct.fact_id;
+    storyId = contentMatch.direct.story_id;
   } else {
     try {
-      cands = await candidateViews(await recallFacts(articleId, recallText, RECALL_MIN_COSINE, RECALL_TOP_FACTS, referenced));
+      const boost = [...referenced, ...contentMatch.boosted];
+      cands = await candidateViews(await recallFacts(articleId, recallText, RECALL_MIN_COSINE, RECALL_TOP_FACTS, boost));
       if (cands.length) {
         const judged = await judgeBatch(articleId, query, cands);
         verdicts = judged.verdicts;
@@ -676,12 +824,14 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
         for (const pick of sameOccurrence(cands, verdicts)) {
           if (pick.score >= CONFIRM_BELOW_COSINE) {
             factId = pick.factId;
+            matchScore = Math.round(pick.score * 10000) / 10000;
             break;
           }
           const review = await confirmMerge(articleId, query, pick);
           receipts.push(review.receiptId);
           if (review.relation === "SAME_OCCURRENCE") {
             factId = pick.factId;
+            matchScore = Math.round(pick.score * 10000) / 10000;
             break;
           }
           if (review.relation === "SAME_STORY" && pick.storyRoot) {
@@ -714,6 +864,7 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
     id: c.factId, score: Math.round(c.score * 1000) / 1000, relation: verdicts.get(c.factId)?.relation, confidence: verdicts.get(c.factId)?.confidence,
   }));
   if (sameUrl) decisionCandidates.push({ id: sameUrl.fact_id, score: 1, relation: "SAME_OCCURRENCE", confidence: 1 });
+  if (contentMatch.direct) decisionCandidates.push({ id: contentMatch.direct.fact_id, score: contentMatch.direct.matchScore, relation: "SAME_OCCURRENCE", confidence: 1 });
 
   // Written under the article's row lock after reading the manual state again: a detach or other
   // manual decision made while the model was answering wins (detachFromFact takes the same lock).
@@ -728,7 +879,11 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
     const fact = factId ?? (await createFact(tx, story, newTitle, frame, observedAt));
     const [hasPrimary] = await tx<{ n: number }[]>`SELECT count(*) AS n FROM fact_articles WHERE fact_id = ${fact} AND role = 'primary'`;
     const role = Number(hasPrimary?.n ?? 0) === 0 ? "primary" : "report";
-    await tx`INSERT INTO fact_articles (fact_id, article_id, role, created_at) VALUES (${fact}, ${articleId}, ${role}, ${observedAt}) ON CONFLICT (fact_id, article_id) DO NOTHING`;
+    await tx`
+      INSERT INTO fact_articles (fact_id, article_id, role, match_kind, match_score, created_at)
+      VALUES (${fact}, ${articleId}, ${role}, ${matchKind}, ${matchScore}, ${observedAt})
+      ON CONFLICT (fact_id, article_id) DO NOTHING`;
+    await refreshFactOrigin(tx, fact);
     await recordSignal(tx, story, articleId, source, "editorial", observedAt);
     await recordDecision(tx, articleId, fact, story, verdict, decisionCandidates, receipts[0] ?? null);
     await tx`UPDATE articles SET grouped_at = coalesce(grouped_at, now()) WHERE id = ${articleId}`;
