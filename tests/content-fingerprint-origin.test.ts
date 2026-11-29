@@ -35,7 +35,7 @@ test("fingerprint normalization strips WeChat repost chrome and matches exact/ne
   const official = normalizeBodyForFingerprint(CORE_NOTICE);
   const repost = normalizeBodyForFingerprint([
     "来源：东南大学教务处",
-    "转发周知！同学们千万别错过截止时间！",
+    "同学们注意，院团委特别整理了本次项目验收的关键时间节点，请大家务必提前准备材料！",
     CORE_NOTICE,
     "编辑：张三",
     "审核：李四",
