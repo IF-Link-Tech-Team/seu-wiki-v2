@@ -12,6 +12,7 @@ import { getArticle } from "../providers/socialdata.ts";
 import { onlyXArticleLink, xArticleText } from "../sources/x.ts";
 import { sanitizeBody, trimTrailingChrome } from "./sanitize.ts";
 import { contentHash } from "./materials.ts";
+import { upsertArticleFingerprint } from "./fingerprint.ts";
 
 export interface ExtractedBody {
   html: string;
@@ -157,6 +158,7 @@ export async function extractArticleBody(articleId: string, allowJina = process.
       WHERE id = ${articleId} RETURNING revision`;
     await tx`INSERT INTO article_revisions (article_id, revision, content_hash, title, body_text)
              VALUES (${articleId}, ${r!.revision}, ${hash}, ${row.title}, ${got.text})`;
+    await upsertArticleFingerprint(articleId, { url: a.url, bodyText: got.text, bodyHtml: got.html }, tx);
   });
   return "ok";
 }

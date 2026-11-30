@@ -147,6 +147,8 @@ export type SearchTypeFilter = "all" | "feed" | "survival" | "experience";
 export interface PoolResponse {
   filters: TimelineFilters & { q: string | null; tab: "time" | "relevance"; type: SearchTypeFilter };
   items: FeedItemSummary[];
+  /** Folded group metadata keyed by representative item id (when multiple sources share a fact). */
+  groups?: Record<string, GroupInfo>;
   /** 手册/经验的命中（有检索词且 type 不是 feed 时），按相关度排，带章节锚点。 */
   docs: DocSearchHit[];
   page: number;

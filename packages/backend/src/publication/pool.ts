@@ -1,5 +1,5 @@
 // Public pool (/all) with numeric pages, and search in its two orderings.
-import type { PoolResponse, TimelineFilters } from "@aihot/contracts/site";
+import type { GroupInfo, PoolResponse, TimelineFilters } from "@aihot/contracts/site";
 import { beijingDate, beijingMidnight } from "@aihot/contracts/time";
 import { one, sql, withCustomPlans, type Db } from "../db.ts";
 import {
@@ -136,15 +136,32 @@ export async function loadPool(query: PoolQuery): Promise<PoolResponse> {
   const like = (col: ReturnType<typeof sql>, t: string) => sql`${col} LIKE ${"%" + t + "%"}`;
   const run = async (db: Db) => {
     if (!q) {
-      // Page ids from the timeline index first, then the joins for those rows only.
+      // Fold same-fact reports into one row preferring the derived earliest origin, then page.
       const rows = await db<ItemRow[]>`
-        WITH page AS (
-          SELECT p.article_id FROM publications p WHERE ${listedCondition(now)} AND p.eligible ${filters}
-          ORDER BY p.timeline_at DESC, p.article_id DESC LIMIT ${POOL_PAGE_SIZE} OFFSET ${offset})
+        WITH ranked AS (
+          SELECT p.article_id, p.timeline_at,
+                 row_number() OVER (
+                   PARTITION BY coalesce('f' || p.fact_id::text, 'a' || p.article_id)
+                   ORDER BY (p.article_id = f.origin_article_id) DESC NULLS LAST,
+                            coalesce(p.published_at, p.timeline_at) ASC,
+                            (p.body_mode = 'full') DESC,
+                            coalesce(p.score, -1) DESC,
+                            p.article_id ASC
+                 ) AS rn
+          FROM publications p
+          LEFT JOIN facts f ON f.id = p.fact_id
+          WHERE ${listedCondition(now)} AND p.eligible ${filters}
+        ), page AS (
+          SELECT article_id, timeline_at FROM ranked WHERE rn = 1
+          ORDER BY timeline_at DESC, article_id DESC LIMIT ${POOL_PAGE_SIZE} OFFSET ${offset}
+        )
         SELECT ${ITEM_COLUMNS} ${ITEM_FROM} WHERE p.article_id IN (SELECT article_id FROM page)
         ORDER BY p.timeline_at DESC, p.article_id DESC`;
       return { rows, total: await poolCount(filterKey, () => db<{ n: number }[]>`
-        SELECT count(*) AS n FROM (SELECT 1 FROM publications p WHERE ${listedCondition(now)} AND p.eligible ${filters} LIMIT ${cap}) t`) };
+        SELECT count(*) AS n FROM (
+          SELECT DISTINCT coalesce('f' || p.fact_id::text, 'a' || p.article_id)
+          FROM publications p WHERE ${listedCondition(now)} AND p.eligible ${filters} LIMIT ${cap}
+        ) t`) };
     }
     if (tab === "relevance") {
       // Rank narrow rows first: no article bodies or translations enter the sort/count. The public
@@ -169,46 +186,132 @@ export async function loadPool(query: PoolQuery): Promise<PoolResponse> {
       type RankedRow = Omit<ItemRow, "id"> & { id: string | null; rel: number; total: number };
       const result = await db<RankedRow[]>`
         WITH matches AS ${splitFields ? sql`MATERIALIZED` : sql`NOT MATERIALIZED`} (${matches}), scored AS MATERIALIZED (
-          SELECT p.article_id, p.timeline_at, matches.part + (${titleScore}) AS rel
+          SELECT p.article_id, p.fact_id, p.timeline_at, p.published_at, matches.part + (${titleScore}) AS rel,
+                 f.origin_article_id
           FROM matches JOIN publications p ON p.article_id = matches.article_id JOIN sources s ON s.id = p.source_id
+          LEFT JOIN facts f ON f.id = p.fact_id
           WHERE ${listedCondition(now)} AND p.eligible ${filters}
+        ), folded AS MATERIALIZED (
+          SELECT article_id, timeline_at, rel,
+                 row_number() OVER (
+                   PARTITION BY coalesce('f' || fact_id::text, 'a' || article_id)
+                   ORDER BY rel DESC, (article_id = origin_article_id) DESC NULLS LAST,
+                            coalesce(published_at, timeline_at) ASC, article_id ASC
+                 ) AS rn
+          FROM scored
+        ), winners AS MATERIALIZED (
+          SELECT article_id, timeline_at, rel FROM folded WHERE rn = 1
         ), page AS MATERIALIZED (
-          SELECT article_id, rel FROM scored ORDER BY rel DESC, timeline_at DESC, article_id DESC
+          SELECT article_id, rel FROM winners ORDER BY rel DESC, timeline_at DESC, article_id DESC
           LIMIT ${POOL_PAGE_SIZE} OFFSET ${offset}
-        ), total AS (SELECT count(*) AS n FROM (SELECT 1 FROM scored LIMIT ${cap}) capped)
+        ), total AS (SELECT count(*) AS n FROM (SELECT 1 FROM winners LIMIT ${cap}) capped)
         SELECT hydrated.*, total.n AS total FROM total LEFT JOIN LATERAL (
           SELECT ${ITEM_COLUMNS}, page.rel ${ITEM_FROM} JOIN page ON page.article_id = p.article_id
         ) hydrated ON true ORDER BY hydrated.rel DESC, hydrated.timeline_at DESC, hydrated.id DESC`;
       const rows = result.filter((r): r is ItemRow & { rel: number; total: number } => r.id !== null);
       return { rows, total: Number(result[0]!.total) };
     }
-    // Default search: newest first straight from the timeline index; the total from the pool's
-    // search rows, where one- and two-character terms scan a small table instead of every item.
+    // Default search: newest first, folded by fact preferring earliest origin.
     const rows = await db<ItemRow[]>`
-      WITH page AS (
-        SELECT p.article_id FROM publications p WHERE ${listedCondition(now)} AND p.eligible ${filters} ${directMatchCondition(terms)}
-        ORDER BY p.timeline_at DESC, p.article_id DESC LIMIT ${POOL_PAGE_SIZE} OFFSET ${offset})
+      WITH ranked AS (
+        SELECT p.article_id, p.timeline_at,
+               row_number() OVER (
+                 PARTITION BY coalesce('f' || p.fact_id::text, 'a' || p.article_id)
+                 ORDER BY (p.article_id = f.origin_article_id) DESC NULLS LAST,
+                          coalesce(p.published_at, p.timeline_at) ASC,
+                          (p.body_mode = 'full') DESC,
+                          coalesce(p.score, -1) DESC,
+                          p.article_id ASC
+               ) AS rn
+        FROM publications p
+        LEFT JOIN facts f ON f.id = p.fact_id
+        WHERE ${listedCondition(now)} AND p.eligible ${filters} ${directMatchCondition(terms)}
+      ), page AS (
+        SELECT article_id, timeline_at FROM ranked WHERE rn = 1
+        ORDER BY timeline_at DESC, article_id DESC LIMIT ${POOL_PAGE_SIZE} OFFSET ${offset}
+      )
       SELECT ${ITEM_COLUMNS} ${ITEM_FROM} WHERE p.article_id IN (SELECT article_id FROM page)
       ORDER BY p.timeline_at DESC, p.article_id DESC`;
     const direct = terms.reduce((acc, t) => sql`${acc} AND ${like(sql`ps.direct`, t)}`, sql``);
     const { n } = one(await db<{ n: number }[]>`
-      SELECT count(*) AS n FROM (SELECT 1 FROM pool_search ps JOIN publications p ON p.article_id = ps.article_id
-        WHERE ${listedCondition(now)} AND p.eligible ${filters} ${direct} LIMIT ${cap}) t`);
+      SELECT count(*) AS n FROM (
+        SELECT DISTINCT coalesce('f' || p.fact_id::text, 'a' || p.article_id)
+        FROM pool_search ps JOIN publications p ON p.article_id = ps.article_id
+        WHERE ${listedCondition(now)} AND p.eligible ${filters} ${direct} LIMIT ${cap}
+      ) t`);
     return { rows, total: Number(n) };
   };
 
-  const { rows, total } = docsOnly ? { rows: [] as ItemRow[], total: 0 } : q ? await withSearchCapacity(run) : await run(sql);
+  const result = docsOnly ? { rows: [] as ItemRow[], total: 0 } : q ? await withSearchCapacity(run) : await run(sql);
+  let { rows } = result;
+  const { total } = result;
+  // A search may match only a repost. Keep the matched group's rank but show its actual
+  // origin when that publication is visible and passes the current non-search filters.
+  const matchedFacts = [...new Set(rows.flatMap((r) => r.fact_id === null ? [] : [r.fact_id]))];
+  if (matchedFacts.length) {
+    const origins = await sql<ItemRow[]>`
+      SELECT ${ITEM_COLUMNS} ${ITEM_FROM}
+      JOIN facts origin_fact ON origin_fact.origin_article_id = p.article_id
+      WHERE origin_fact.id IN ${sql(matchedFacts)} AND ${listedCondition(now)} AND p.eligible ${filters}`;
+    const byFact = new Map(origins.map((r) => [Number(r.fact_id), r]));
+    rows = rows.map((r) => r.fact_id === null ? r : byFact.get(Number(r.fact_id)) ?? r);
+  }
+  const pageFactIds = [...new Set(rows.map((r) => r.fact_id).filter((id): id is number => id !== null))];
+  const groups: Record<string, GroupInfo> = {};
+  if (pageFactIds.length > 0) {
+    type PoolMember = { fact_id: number; article_id: string; source_id: string; source_name: string };
+    const [factRows, memberRows] = await Promise.all([
+      sql<{ id: number; public_id: string; origin_article_id: string | null }[]>`
+        SELECT id, public_id, origin_article_id FROM facts WHERE id IN ${sql(pageFactIds)}`,
+      sql<PoolMember[]>`
+        SELECT DISTINCT fa.fact_id, p.article_id, p.source_id, s.name AS source_name
+        FROM fact_articles fa
+        JOIN publications p ON p.article_id = fa.article_id
+        JOIN sources s ON s.id = p.source_id
+        WHERE fa.fact_id IN ${sql(pageFactIds)} AND ${listedCondition(now)} AND p.eligible ${filters}`,
+    ]);
+    const factMap = new Map(factRows.map((f) => [Number(f.id), f]));
+    const byFact = new Map<number, PoolMember[]>();
+    for (const m of memberRows) {
+      const fid = Number(m.fact_id);
+      const list = byFact.get(fid);
+      if (list) list.push(m);
+      else byFact.set(fid, [m]);
+    }
+    for (const row of rows) {
+      if (row.fact_id === null) continue;
+      const fid = Number(row.fact_id);
+      const members = byFact.get(fid) ?? [];
+      const reportCount = new Set(members.map((m) => m.article_id)).size;
+      const additionalSourceCount = Math.max(0, new Set(members.map((m) => m.source_id)).size - 1);
+      if (reportCount > 1) {
+        groups[row.id] = {
+          factId: factMap.get(fid)?.public_id ?? String(fid),
+          story: row.story_public_id ? { publicId: row.story_public_id, title: row.story_title ?? "" } : null,
+          additionalSourceCount,
+          reportCount,
+          developmentCount: 1,
+        };
+      }
+    }
+  }
+  const items = rows.map((row) => {
+    const summary = toFeedItemSummary(row);
+    return summary;
+  });
+
   const today = beijingDate(now);
   const meta = docsOnly
     ? { today_count: 0, updated_at: null as Date | null }
     : one(await sql<{ today_count: number; updated_at: Date | null }[]>`
-    SELECT (SELECT count(*) FROM publications p
+    SELECT (SELECT count(DISTINCT coalesce('f' || p.fact_id::text, 'a' || p.article_id)) FROM publications p
       WHERE ${listedCondition(now)} AND p.eligible AND p.timeline_at >= ${beijingMidnight(today)} ${filters}) AS today_count,
       (SELECT max(p.updated_at) FROM publications p WHERE p.eligible) AS updated_at`);
 
   return {
     filters: { channel: query.channel, category: query.category, tag: query.tag, topic: query.topic ?? null, sources: query.sources ?? null, q, tab, type: query.type ?? "all" },
-    items: rows.map(toFeedItemSummary),
+    items,
+    ...(Object.keys(groups).length > 0 ? { groups } : {}),
     docs,
     page,
     pageCount: Math.min(POOL_MAX_PAGES, Math.max(1, Math.ceil(total / POOL_PAGE_SIZE))),

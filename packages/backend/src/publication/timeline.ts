@@ -8,7 +8,7 @@ import { sql } from "../db.ts";
 import { decodeCursor, encodeCursor, InvalidCursorError, queryBinding } from "../lib/cursor.ts";
 import { loadActivitySchedules } from "./activity.ts";
 import {
-  ITEM_COLUMNS, ITEM_FROM, categoryCondition, channelCondition, selectedCondition, sourceCondition, tagCondition, toFeedItemSummary, topicCondition,
+  ITEM_COLUMNS, ITEM_FROM, categoryCondition, channelCondition, listedCondition, selectedCondition, sourceCondition, tagCondition, toFeedItemSummary, topicCondition,
   type ItemRow,
 } from "./items.ts";
 
@@ -32,9 +32,13 @@ function binding(q: TimelineQuery): string {
   return queryBinding({ c: q.channel, k: q.category, t: q.tag, p: q.topic ?? null, s: q.sources ?? null });
 }
 
-/** Representative preference: full text, higher score, earliest. */
-type RepresentativeRow = Pick<ItemRow, "body_mode" | "score" | "timeline_at">;
-export function pickRepresentative<T extends RepresentativeRow>(rows: T[]): T {
+/** Representative preference: derived earliest origin (when selected), then full text, higher score, earliest. */
+type RepresentativeRow = Pick<ItemRow, "body_mode" | "score" | "timeline_at"> & { id?: string };
+export function pickRepresentative<T extends RepresentativeRow>(rows: T[], originArticleId?: string | null): T {
+  if (originArticleId) {
+    const origin = rows.find((r) => r.id === originArticleId);
+    if (origin) return origin;
+  }
   return [...rows].sort((a, b) => {
     if (a.body_mode !== b.body_mode) return a.body_mode === "full" ? -1 : 1;
     const sa = a.score ?? 0;
@@ -131,14 +135,17 @@ export async function loadTimeline(q: TimelineQuery): Promise<Omit<TimelineRespo
   ]);
   const groupFactIds = [...new Set([...members.map((m) => m.fact_id), ...pool.map((r) => r.fact_id)])];
   const factInfo = new Map(
-    groupFactIds.length ? (await sql<{ id: number; public_id: string; title: string }[]>`SELECT id, public_id, title FROM facts WHERE id IN ${sql(groupFactIds)}`).map((f) => [f.id, f]) : [],
+    groupFactIds.length
+      ? (await sql<{ id: number; public_id: string; title: string; origin_article_id: string | null }[]>`
+          SELECT id, public_id, title, origin_article_id FROM facts WHERE id IN ${sql(groupFactIds)}`).map((f) => [f.id, f])
+      : [],
   );
   const firstSeen = (list: Member[]) => Math.min(...list.map((r) => (r.sort_at ?? r.timeline_at).getTime()));
 
-  const planned: Array<{ key: string; anchorAt: string; id: string; group: GroupInfo | null }> = [];
+  const planned: Array<{ key: string; anchorAt: string; id: string; originArticleId: string | null; group: GroupInfo | null }> = [];
   for (const g of page) {
     if (g.gk.startsWith("a")) {
-      planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: g.gk.slice(1), group: null });
+      planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: g.gk.slice(1), originArticleId: null, group: null });
       continue;
     }
     const id = Number(g.gk.slice(1));
@@ -156,8 +163,10 @@ export async function loadTimeline(q: TimelineQuery): Promise<Omit<TimelineRespo
     for (const r of reports) firstReport.set(r.fact_id, Math.min(firstReport.get(r.fact_id) ?? Infinity, r.at.getTime()));
     const mainFact = [...firstReport.entries()].sort((x, y) => x[1] - y[1] || x[0] - y[0])[0]?.[0] ?? [...byFact.keys()][0]!;
     const repRows = byFact.get(mainFact) ?? [...byFact.values()].sort((x, y) => firstSeen(x) - firstSeen(y))[0]!;
-    const rep = pickRepresentative(repRows);
+    const rawOriginId = factInfo.get(mainFact)?.origin_article_id ?? null;
     const mainReports = reports.filter((r) => r.fact_id === mainFact);
+    const mainOriginId = rawOriginId && mainReports.some((r) => r.article_id === rawOriginId) ? rawOriginId : null;
+    const rep = pickRepresentative(repRows, mainOriginId);
     const [newestFact, newestRows] = [...byFact.entries()].sort((x, y) => firstSeen(y[1]) - firstSeen(x[1]) || y[0] - x[0])[0]!;
     const newest = newestFact !== mainFact ? factInfo.get(newestFact) : undefined;
     const newestAt = firstSeen(newestRows);
@@ -172,18 +181,19 @@ export async function loadTimeline(q: TimelineQuery): Promise<Omit<TimelineRespo
       latestDevelopment: newest ? { factId: newest.public_id, title: newest.title, at: new Date(newestAt).toISOString(), precision: newestMember.published_at_precision } : null,
     };
     const showGroup = group.reportCount > 1 || group.developmentCount > 1;
-    planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: rep.id, group: showGroup ? group : null });
+    planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: mainOriginId ?? rep.id, originArticleId: mainOriginId, group: showGroup ? group : null });
   }
 
   // Recheck scope when hydrating: a withdrawal may commit after the narrow representative read.
   const rows = new Map(planned.length ? (await sql<ItemRow[]>`
     SELECT ${ITEM_COLUMNS} ${ITEM_FROM} WHERE p.article_id IN ${sql(planned.map((p) => p.id))}
-      AND ${selectedCondition(now)} ${filterSql(q)}`).map((row) => [row.id, row]) : []);
+      AND ${listedCondition(now)} AND p.eligible ${filterSql(q)}`).map((row) => [row.id, row]) : []);
   const cards: TimelineCard[] = planned.flatMap(({ id, key, anchorAt, group }) => {
     const row = rows.get(id);
     if (!row) return [];
     if (group) group.story = row.story_public_id ? { publicId: row.story_public_id, title: row.story_title ?? "" } : null;
-    return [{ key, anchorAt, item: toFeedItemSummary(row), group }];
+    const item = toFeedItemSummary(row);
+    return [{ key, anchorAt, item, group }];
   });
   const schedules = await loadActivitySchedules(cards, q, now);
   for (const card of cards) {

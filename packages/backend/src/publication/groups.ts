@@ -26,7 +26,8 @@ export type GroupReportsResult =
   | { kind: "changed" };
 
 export async function loadGroupReports(q: GroupReportsQuery, now = new Date()): Promise<GroupReportsResult> {
-  const [fact] = await sql<{ id: number }[]>`SELECT id FROM facts WHERE public_id = ${q.factPublicId}`;
+  const [fact] = await sql<{ id: number; origin_article_id: string | null }[]>`
+    SELECT id, origin_article_id FROM facts WHERE public_id = ${q.factPublicId}`;
   if (!fact) return { kind: "not_found" };
   const filters = sql`${channelCondition(q.channel)} ${categoryCondition(q.category)} ${tagCondition(q.tag)} ${topicCondition(q.topicTags)}`;
   const members = await sql<{
@@ -38,7 +39,7 @@ export async function loadGroupReports(q: GroupReportsQuery, now = new Date()): 
     FROM publications p JOIN sources s ON s.id = p.source_id
     WHERE p.article_id IN (SELECT article_id FROM fact_articles WHERE fact_id = ${fact.id}) AND p.visibility = 'public' AND p.eligible
       AND (NOT p.selected OR p.visible_after <= ${now}) ${filters}
-    ORDER BY p.timeline_at DESC, p.article_id ASC`;
+    ORDER BY (p.article_id = ${fact.origin_article_id ?? ""}) DESC, coalesce(p.published_at, p.timeline_at) ASC, p.article_id ASC`;
   if (members.length === 0) return { kind: "not_found" };
 
   // The revision covers the actual member set; a cursor from another revision means "reload".
@@ -112,12 +113,12 @@ export async function loadDevelopments(q: DevelopmentsQuery, now = new Date()): 
   const byFact = new Map<number, Member[]>();
   for (const r of selected) if (r.fact_id !== null) byFact.set(r.fact_id, [...(byFact.get(r.fact_id) ?? []), r]);
   if (byFact.size === 0) return { kind: "not_found" };
-  const facts = await sql<{ id: number; public_id: string; title: string; occurred_at: Date | null }[]>`
-    SELECT id, public_id, title, occurred_at FROM facts WHERE id IN ${sql([...byFact.keys()])}`;
+  const facts = await sql<{ id: number; public_id: string; title: string; occurred_at: Date | null; origin_article_id: string | null }[]>`
+    SELECT id, public_id, title, occurred_at, origin_article_id FROM facts WHERE id IN ${sql([...byFact.keys()])}`;
   const list = facts
     .map((f) => {
       const rows = byFact.get(f.id)!;
-      const rep = pickRepresentative(rows);
+      const rep = pickRepresentative(rows, f.origin_article_id);
       return {
         first: Math.min(...rows.map((r) => (r.sort_at ?? r.timeline_at).getTime())),
         development: { factId: f.public_id, title: f.title, occurredAt: f.occurred_at?.toISOString() ?? null, representativeId: rep.id, reportCount: counts.get(f.id) ?? rows.length },

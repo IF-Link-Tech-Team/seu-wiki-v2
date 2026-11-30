@@ -172,7 +172,7 @@ export default function AllPage() {
 
       <div className={`transition-opacity duration-200 ${busy ? "opacity-50" : ""}`}>
         {data.items.length > 0 ? (
-          <DayList items={data.items} todayCount={f.q ? null : data.todayCount} showTags />
+          <DayList items={data.items} groups={data.groups} filters={f} todayCount={f.q ? null : data.todayCount} showTags />
         ) : data.docs.length === 0 ? (
           <div className="mt-2 lg:card">
             <EmptyState
