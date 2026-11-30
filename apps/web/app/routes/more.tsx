@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { pageMeta } from "../lib/seo";
 import { ThemeSwitch } from "../components/shell/ThemeSwitch";
-import { IconBook, IconBookmark, IconChart, IconChevronRight, IconFlame, IconHeart, IconHistory, IconList, IconMessage, IconMoon, IconPlug } from "../components/icons";
+import { IconChevronRight, IconFlame, IconHeart, IconHistory, IconList, IconMessage, IconMoon, IconPlug, IconUsers } from "../components/icons";
 
 /** Shared caches may keep this page for five minutes. */
 export function headers() {
@@ -14,21 +14,22 @@ export function meta() {
   return pageMeta({ title: "更多", path: "/more", noindex: true });
 }
 
-type Row = { to: string; label: string; icon: ReactNode };
+type Row = { to: string; label: string; desc?: string; icon: ReactNode };
 
 const GROUPS: Array<{ title: string; rows: Row[] }> = [
   {
-    title: "内容",
+    title: "账户与偏好",
     rows: [
-      { to: "/handbook", label: "东大生存手册", icon: <IconBook size={18} /> },
-      { to: "/all", label: "全部动态", icon: <IconList size={18} /> },
-      { to: "/hot", label: "热点榜", icon: <IconFlame size={18} /> },
-      { to: "/agent", label: "Agent 接入", icon: <IconPlug size={18} /> },
+      { to: "/account", label: "账户管理", desc: "登录、订阅设置、收藏与我的帖子", icon: <IconUsers size={18} /> },
     ],
   },
   {
-    title: "偏好",
-    rows: [{ to: "/starred", label: "收藏", icon: <IconBookmark size={18} /> }],
+    title: "功能",
+    rows: [
+      { to: "/agent", label: "Agent 接入", icon: <IconPlug size={18} /> },
+      { to: "/all", label: "全部动态", icon: <IconList size={18} /> },
+      { to: "/hot", label: "热点榜", icon: <IconFlame size={18} /> },
+    ],
   },
   {
     title: "关于",
@@ -60,14 +61,17 @@ export default function MorePage() {
           <Group key={g.title} title={g.title}>
             {g.rows.map((r) => (
               <li key={r.to}>
-                <Link to={r.to} className="flex min-h-12 items-center gap-3 px-4 py-2 text-[15px] font-medium leading-normal text-ink transition-colors hover:bg-bg-sunk">
+                <Link to={r.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium leading-normal text-ink transition-colors hover:bg-bg-sunk">
                   <span className="shrink-0 text-ink-3">{r.icon}</span>
-                  <span className="min-w-0 flex-1">{r.label}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{r.label}</span>
+                    {r.desc && <span className="mt-0.5 block text-[12px] font-normal text-ink-4">{r.desc}</span>}
+                  </span>
                   <IconChevronRight size={16} className="shrink-0 text-ink-4" />
                 </Link>
               </li>
             ))}
-            {g.title === "偏好" && (
+            {g.title === "账户与偏好" && (
               <li className="flex min-h-12 items-center gap-3 px-4 py-2 text-[15px] font-medium leading-normal text-ink">
                 <span className="text-ink-3">
                   <IconMoon size={18} />

@@ -105,7 +105,9 @@ export function registerMember(app: FastifyInstance) {
         setCookies.push(cookie(ADMIN_SESSION_COOKIE, admin.token, ADMIN_SESSION_DAYS * 86400, secure(cfg)));
       }
       reply.header("Set-Cookie", setCookies);
-      return reply.redirect(subscriptionExperimentEnabled() && !wantsAdmin && !/^\/org(?:\/|\?|$)/.test(target) ? "/welcome" : target, 302);
+      const bypassOnboarding = wantsAdmin || /^\/(?:org|account|experience-forum)(?:\/|\?|$)/.test(target);
+      const needsOnboarding = subscriptionExperimentEnabled() && !bypassOnboarding && !(await readSubscriptionProfile(memberId));
+      return reply.redirect(needsOnboarding ? "/welcome" : target, 302);
     } catch (error) {
       req.log.error({ err: error }, "bootstrap-complete failed");
       return sendProblem(req, reply, { status: 503, code: "accounts_unavailable", detail: "账号服务暂时不可用，请重试", cacheControl: "no-store" });

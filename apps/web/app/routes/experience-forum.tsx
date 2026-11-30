@@ -1,13 +1,16 @@
 // 经验论坛：热门（热榜，置顶优先，全员一致）+ 关注（登录后，关注板块/博主的帖子流）。
 // 数据来自 seu-forum（forum.seu.wiki）：热门 SSR 拉取；关注带身份，由浏览器直连论坛。
 import { useEffect, useState } from "react";
-import { data as withHeaders, useLoaderData, useSearchParams } from "react-router";
+import { data as withHeaders, Link, useLoaderData, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/experience-forum";
+import type { loader as rootLoader } from "../root";
 import { FORUM_BASE, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 import { PillTabs } from "../components/ui/Tabs";
 import { ForumPostList, LoadMoreHot } from "../features/forum/ForumPostList";
 import { EmptyState } from "../components/ui/Page";
+import { useMemberState } from "../features/member/AccountEntry";
+import { accountLoginHref } from "../features/member/member-return";
 
 export async function loader({ request }: Route.LoaderArgs) {
   try {
@@ -32,7 +35,7 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 /** 关注流：浏览器直连论坛（同站 cookie + 论坛 CORS 白名单），未登录/未开通过论坛给引导。 */
-function FollowingFeed({ forumBase }: { forumBase: string }) {
+function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteMember: boolean }) {
   const [state, setState] = useState<{ kind: "loading" } | { kind: "unauthorized" } | { kind: "error" } | { kind: "ok"; posts: ForumPostListItem[]; suggested: ForumFollowingPage["suggested_tags"] }>({ kind: "loading" });
   useEffect(() => {
     let cancelled = false;
@@ -59,12 +62,23 @@ function FollowingFeed({ forumBase }: { forumBase: string }) {
       <EmptyState
         title="登录后查看关注流"
         action={
-          <a href={forumBase} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
-            去论坛登录
-          </a>
+          isSiteMember ? (
+            <a href={forumBase} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
+              同步论坛登录态
+            </a>
+          ) : (
+            <Link
+              to={accountLoginHref({ tab: "posts", from: "forum-following", redirect: "/experience-forum?tab=following" })}
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink"
+            >
+              前往账户管理登录
+            </Link>
+          )
         }
       >
-        关注流来自你在论坛关注的板块和博主。用统一账户在论坛登录一次，这里就能直接看。
+        {isSiteMember
+          ? "主站已登录，前往经验论坛确认一次会话即可在这里查看关注流。"
+          : "关注流来自你在论坛关注的板块和博主。请先在账户管理中登录 IF.Link 统一账号。"}
       </EmptyState>
     );
   }
@@ -93,24 +107,41 @@ function FollowingFeed({ forumBase }: { forumBase: string }) {
 
 export default function ExperienceForum() {
   const { hot, forumBase } = useLoaderData<typeof loader>();
+  const memberAuth = useRouteLoaderData<typeof rootLoader>("root")?.memberAuth ?? false;
+  const memberState = useMemberState(memberAuth);
+  const isSiteMember = memberState.kind === "member";
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "following" ? "following" : "hot";
+  const wantsPost = params.get("intent") === "post";
   const setTab = (key: string) => setParams(key === "following" ? { tab: "following" } : {}, { preventScrollReset: true });
+  const postLoginHref = accountLoginHref({ tab: "posts", from: "forum-post", redirect: "/experience-forum?intent=post" });
+  const postBtnClass = "inline-flex h-9 shrink-0 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink";
 
   return (
     <div className="pb-6">
       <div className="flex items-center justify-between gap-4 pt-5 lg:pt-0">
         <h1 className="font-serif text-[24px] font-bold text-ink lg:text-[26px]">经验论坛</h1>
-        <a
-          href={`${forumBase}/submit-post`}
-          className="inline-flex h-9 shrink-0 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink"
-        >
-          发帖
-        </a>
+        {isSiteMember ? (
+          <a href={`${forumBase}/submit-post`} className={postBtnClass}>
+            发帖
+          </a>
+        ) : (
+          <Link to={postLoginHref} className={postBtnClass}>
+            发帖
+          </Link>
+        )}
       </div>
       <p className="mt-2 max-w-[560px] text-[13.5px] leading-relaxed text-ink-3">
         东大人的经验社区。热门按新鲜度与互动加权、置顶优先，对所有人一致；关注是你订阅的板块与博主。
       </p>
+      {wantsPost && isSiteMember && (
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-tile border border-accent/30 bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink dark:text-accent">
+          <span>已完成登录，可以发布新帖子了。</span>
+          <a href={`${forumBase}/submit-post`} className="font-semibold underline underline-offset-2">
+            立即前往发帖 →
+          </a>
+        </div>
+      )}
 
       <div className="mt-4">
         <PillTabs
@@ -131,9 +162,15 @@ export default function ExperienceForum() {
             <EmptyState
               title="还没有帖子"
               action={
-                <a href={`${forumBase}/submit-post`} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
-                  发第一帖
-                </a>
+                isSiteMember ? (
+                  <a href={`${forumBase}/submit-post`} className={postBtnClass}>
+                    发第一帖
+                  </a>
+                ) : (
+                  <Link to={postLoginHref} className={postBtnClass}>
+                    发第一帖
+                  </Link>
+                )
               }
             >
               论坛刚开张，来分享你的经验吧。
@@ -145,7 +182,7 @@ export default function ExperienceForum() {
             </>
           )
         ) : (
-          <FollowingFeed forumBase={forumBase} />
+          <FollowingFeed forumBase={forumBase} isSiteMember={isSiteMember} />
         )}
       </div>
     </div>

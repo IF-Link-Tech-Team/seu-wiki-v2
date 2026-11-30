@@ -70,7 +70,7 @@ export function DocPage({ doc, parts }: { doc: DocDetail; parts?: SurvivalPartVi
         <aside className="hidden lg:block">
           <div className="sticky top-6 max-h-[calc(100dvh-48px)] overflow-y-auto pb-6 pr-1">
             <Link to="/handbook" className="mb-3 block text-[12.5px] text-ink-4 hover:text-accent">
-              ← 东大生存手册
+              ← 东大生存指南
             </Link>
             <DocTree parts={parts} activeSlug={doc.slug} />
           </div>

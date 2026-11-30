@@ -27,7 +27,7 @@ test("authenticated subscription renders setup privately", async () => {
   assert.ok(html.includes("<dialog"));
   assert.ok(html.includes("欢迎回来"));
   assert.ok(!html.includes("取消修改"));
-  assert.ok(!html.includes("订阅功能登录后可解锁"));
+  assert.ok(!html.includes("请先登录并定制订阅"));
 });
 
 test("profile database failure is not rendered as first use", async () => {
@@ -35,7 +35,7 @@ test("profile database failure is not rendered as first use", async () => {
   assert.equal(res.status,200);
   const html=await res.text();
   assert.ok(html.includes("暂时无法载入订阅设置"));
-  assert.doesNotMatch(html, /<iframe|订阅功能登录后可解锁/);
+  assert.doesNotMatch(html, /<iframe|请先登录并定制订阅/);
 });
 
 test("production gates anonymous subscription without collecting a profile", async () => {
@@ -71,19 +71,69 @@ test("production gates anonymous subscription without collecting a profile", asy
   }
 });
 
-test("subscription setup is private and retired reports are gone", async () => {
-  const subscription = await fetch(`${origin}/subscription`);
+test("subscription keeps shared feed topbar and links anonymous visitors to account management", async () => {
+  const subscription = await fetch(`${origin}/subscription`, { redirect: "manual" });
   assert.equal(subscription.status, 200);
-  const html = await subscription.text();
-  assert.ok(html.includes("我的订阅"));
-  assert.ok(html.includes("订阅功能登录后可解锁"));
   assert.match(subscription.headers.get("cache-control") ?? "", /private.*no-store/);
+  const html = await subscription.text();
+  assert.ok(html.includes("精选"));
+  assert.ok(html.includes("教学教务"));
+  assert.ok(html.includes("请先登录并定制订阅"));
+  assert.ok(html.includes('href="/account?tab=subscription&amp;from=subscription&amp;redirect=%2Fsubscription"'));
   assert.doesNotMatch(html, /href="[^\"]*(?:channel=firstParty|\/daily|\/weekly|\/monthly)/);
   for (const path of ["/daily", "/daily/archive", "/daily/2026-10-01", "/weekly", "/monthly/2026-10"]) {
     const response = await fetch(`${origin}${path}`);
     assert.equal(response.status, 410, path);
     assert.ok((await response.text()).includes("已下线"), path);
   }
+});
+
+test("navigation puts account management in sidebar and More, removing standalone starred from content", async () => {
+  const response = await fetch(`${origin}/more`);
+  assert.equal(response.status, 200);
+  const { document } = parseHTML(await response.text());
+  const tabs = [...document.querySelectorAll('nav[aria-label="底部导航"] a')];
+  assert.deepEqual(tabs.map((a) => [a.textContent?.trim(), a.getAttribute("href")]), [
+    ["信息广场", "/"], ["生存指南", "/handbook"], ["经验论坛", "/experience-forum"], ["更多", "/more"],
+  ]);
+  const sidebarLinks = [...document.querySelectorAll('nav[aria-label="主导航"] a')].map((a) => a.getAttribute("href"));
+  assert.deepEqual(sidebarLinks.slice(0, 3), ["/", "/handbook", "/experience-forum"]);
+  assert.ok(!sidebarLinks.includes("/starred"), "sidebar content must not contain standalone /starred");
+  assert.ok(document.querySelector('aside a[href="/account"]'), "sidebar has account management link");
+  for (const href of ["/account", "/agent"]) assert.ok(document.querySelector(`main a[href="${href}"]`));
+  assert.ok(!document.querySelector('main a[href="/starred"]'), "More consolidates starred into account management");
+
+  const starredRedirect = await fetch(`${origin}/starred`, { redirect: "manual" });
+  assert.equal(starredRedirect.status, 302);
+  assert.equal(starredRedirect.headers.get("location"), "/account?tab=starred");
+
+  const subscriptionDoc = parseHTML(await (await fetch(`${origin}/subscription`, { headers: { cookie: "seuwiki_member=test-member" } })).text()).document;
+  assert.equal(subscriptionDoc.querySelector('nav[aria-label="底部导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
+});
+
+test("account management renders login, subscription, starred and posts privately", async () => {
+  const anon = await fetch(`${origin}/account?from=forum-post&redirect=%2Fexperience-forum%3Fintent%3Dpost`);
+  assert.equal(anon.status, 200);
+  assert.match(anon.headers.get("cache-control") ?? "", /private.*no-store/);
+  const anonHtml = await anon.text();
+  assert.ok(anonHtml.includes("账户管理"));
+  assert.ok(anonHtml.includes("登录 IF.Link 账号"));
+  assert.ok(anonHtml.includes("/api/logto/sign-in?redirect=%2Fexperience-forum%3Fintent%3Dpost"));
+  assert.ok(anonHtml.includes("订阅设置"));
+  assert.ok(anonHtml.includes("我的收藏"));
+  assert.ok(anonHtml.includes("我的帖子"));
+
+  const openRedirectCheck = await fetch(`${origin}/account?redirect=https://evil.example/steal`);
+  assert.equal(openRedirectCheck.status, 200);
+  assert.doesNotMatch(await openRedirectCheck.text(), /evil\.example/);
+
+  const authed = await fetch(`${origin}/account`, { headers: { cookie: "seuwiki_member=test-member" } });
+  assert.equal(authed.status, 200);
+  assert.match(authed.headers.get("cache-control") ?? "", /private.*no-store/);
+  const authedHtml = await authed.text();
+  assert.ok(authedHtml.includes("测试同学"));
+  assert.ok(authedHtml.includes("test@seu.edu.cn"));
+  assert.ok(authedHtml.includes("/api/logto/sign-out"));
 });
 let deadline: number;
 let refreshAt: string;
@@ -101,7 +151,8 @@ const api = createServer((req, res) => {
     res.statusCode=401;return res.end(JSON.stringify({code:"unauthorized"}));
   }
   if (url.pathname === "/api/member/me") {
-    if(req.headers.cookie === "seuwiki_member=test-member") return res.end(JSON.stringify({member:{id:"test-member"}}));
+    if(req.headers.cookie === "seuwiki_member=test-member") return res.end(JSON.stringify({member:{id:"test-member",name:"测试同学",email:"test@seu.edu.cn"},csrf:"test-csrf"}));
+    if(req.headers.cookie === "seuwiki_member=db-down"){res.statusCode=503;return res.end(JSON.stringify({code:"temporarily_unavailable"}));}
     res.statusCode=401;return res.end(JSON.stringify({code:"unauthorized"}));
   }
   if (url.pathname === "/api/site/meta") {

@@ -28,7 +28,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const name = loaderData?.name;
-  return pageMeta({ title: name ? `${name} · 东大生存手册` : "东大生存手册", path: `/handbook/${loaderData?.detail.section.slug ?? ""}` });
+  return pageMeta({ title: name ? `${name} · 东大生存指南` : "东大生存指南", path: `/handbook/${loaderData?.detail.section.slug ?? ""}` });
 }
 
 export function headers() {
@@ -41,7 +41,7 @@ export default function HandbookSectionPage() {
   return (
     <div className="pb-6">
       <Link to="/handbook" className="mb-3 mt-5 inline-block text-[12.5px] text-ink-4 hover:text-accent lg:mt-0">
-        ← 东大生存手册
+        ← 东大生存指南
       </Link>
       <h1 className="font-serif text-[24px] font-bold text-ink lg:text-[26px]">{name}</h1>
 

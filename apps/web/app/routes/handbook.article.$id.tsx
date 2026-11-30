@@ -19,7 +19,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const a = loaderData?.article;
-  return pageMeta({ title: a ? `${a.title} · 东大生存手册` : "东大生存手册", path: `/handbook/article/${a?.id ?? ""}`, type: "article" });
+  return pageMeta({ title: a ? `${a.title} · 东大生存指南` : "东大生存指南", path: `/handbook/article/${a?.id ?? ""}`, type: "article" });
 }
 
 export function headers() {

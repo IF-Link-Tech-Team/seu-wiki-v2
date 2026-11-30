@@ -72,6 +72,7 @@ const MP_ORGS: Partial<Record<SourceGroup, Record<string, string>>> = {
     东大仪科: "仪器科学与工程学院",
     艺东南SEU: "艺术学院",
     东南法学: "法学院",
+    东南法学SEU: "法学院",
     东南法苑: "法学院",
     中外刑事法前沿: "法学院",
     "医事法+": "法学院",

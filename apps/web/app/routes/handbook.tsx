@@ -21,9 +21,9 @@ export function meta() {
 export function headers() { return { "Cache-Control": "public, max-age=0, s-maxage=300" }; }
 
 function VersionSwitch({ version, onChange }: { version: "2.0" | "3.0"; onChange: (version: "2.0" | "3.0") => void }) {
-  return <div role="group" aria-label="切换生存手册版本" className="relative grid h-[38px] w-[160px] grid-cols-2 rounded-full border border-line bg-bg-sunk p-[3px]">
+  return <div role="group" aria-label="切换生存指南版本" className="relative grid h-[38px] w-[160px] grid-cols-2 rounded-full border border-line bg-bg-sunk p-[3px]">
     <span aria-hidden="true" className="absolute inset-y-[3px] left-[3px] w-[calc((100%-6px)/2)] rounded-full border border-line bg-surface shadow-[var(--shadow-card)] transition-transform duration-200 motion-reduce:transition-none" style={{ transform: `translateX(${version === "3.0" ? 100 : 0}%)` }} />
-    {(["2.0", "3.0"] as const).map((choice) => <button key={choice} type="button" aria-label={`生存手册 ${choice}`} aria-pressed={version === choice} onClick={() => onChange(choice)} className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors ${version === choice ? "text-ink" : "text-ink-4 hover:text-ink-2"}`}>
+    {(["2.0", "3.0"] as const).map((choice) => <button key={choice} type="button" aria-label={`生存指南 ${choice}`} aria-pressed={version === choice} onClick={() => onChange(choice)} className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors ${version === choice ? "text-ink" : "text-ink-4 hover:text-ink-2"}`}>
       {choice === "2.0" ? <IconBook size={15} /> : <IconPen size={15} />}{choice}
     </button>)}
   </div>;
@@ -53,7 +53,7 @@ export default function Handbook() {
       </details>
       <GuideReader articles={articles} />
       </> : <section className="py-10 lg:pt-2">
-        <h1 className="text-[26px] font-extrabold leading-snug tracking-[-0.02em] text-ink lg:text-[30px]">生存手册 3.0</h1>
+        <h1 className="text-[26px] font-extrabold leading-snug tracking-[-0.02em] text-ink lg:text-[30px]">生存指南 3.0</h1>
         <p className="mt-6 text-ink-3">尚未出炉，正在等待更多伙伴一起编纂。</p>
         <p className="mt-3 text-ink-3">如感兴趣，欢迎联系 <a className="text-accent hover:underline" href="mailto:FKKXTXD@163.com">FKKXTXD@163.com</a>，加入编纂团队。</p>
       </section>}
