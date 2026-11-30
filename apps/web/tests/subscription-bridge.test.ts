@@ -114,8 +114,11 @@ test("iframe reports missing initialization and repeated init never resets edite
 test("production subscription asks the server for the current live window and exposes no trial UI", () => {
   const source = readFileSync(new URL("../app/routes/subscription.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /2026-10-25|DEFAULT_REPLAY_DAY|我的订阅 · 本地测试|本地试验|回放截止日|导出测试反馈|测试方式与遗漏检查/);
-  assert.match(source, /JSON\.stringify\(\{profile,lane,page,q:query\}\)/);
-  assert.match(source, /消息范围/);
+  assert.match(source, /pagination:"days"/);
+  assert.doesNotMatch(source, /asOf:/);
+  const feed = readFileSync(new URL("../app/features/subscription/SubscriptionFeed.tsx", import.meta.url), "utf8");
+  assert.match(feed, /全部日期/);
+  assert.doesNotMatch(feed, /命中与待核对|item\.reasons|data\.quality/);
   assert.doesNotMatch(source, /查看匹配依据|item\.reasons\.map|data\.quality|条件明确/);
 });
 
