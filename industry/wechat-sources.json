@@ -504,7 +504,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-a17",
@@ -1113,7 +1113,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-c13",
@@ -1414,8 +1414,8 @@
     },
     {
       "candidateRef": "C25",
-      "name": "公众号·东南法学",
-      "note": "学院官网明确称官方微信公众号",
+      "name": "公众号·东南法学SEU",
+      "note": "学院官网明确称官方微信公众号；2026-11-29（America/Los_Angeles）依用户确认及原文身份核验改绑东南法学SEU；旧身份与回执仅保存在 previousResolution，不作为新身份依据，后续供应商查询须使用新 ghid。",
       "evidence": [
         "https://law.seu.edu.cn/2020/0831/c9387a344015/page.htm"
       ],
@@ -1423,8 +1423,8 @@
       "id": "mp-c25",
       "kind": "mp_account",
       "config": {
-        "ghid": "gh_5f8a21e16dae",
-        "nickname": "东南法学"
+        "ghid": "gh_b59e8b964116",
+        "nickname": "东南法学SEU"
       },
       "tier": "T1",
       "participation_mode": "editorial",
@@ -1437,6 +1437,13 @@
       "enabled": true,
       "interval_minutes": 1440,
       "resolution": {
+        "id": "mp-c25",
+        "status": "verified",
+        "actualName": "东南法学SEU",
+        "ghid": "gh_b59e8b964116",
+        "receiptId": null
+      },
+      "previousResolution": {
         "id": "mp-c25",
         "status": "verified",
         "actualName": "东南法学",
@@ -2203,7 +2210,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g07",
@@ -2235,7 +2242,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g08",
@@ -2364,7 +2371,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g12",
@@ -2396,7 +2403,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g13",
@@ -2428,7 +2435,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g14-1",
@@ -2460,7 +2467,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g14-2",
@@ -2556,7 +2563,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true,
+      "enabled": false,
       "interval_minutes": 1440,
       "resolution": {
         "id": "mp-g17",
@@ -5167,6 +5174,15 @@
     "东南大学档案馆（gh_060f0ee9c3c3，原信源 mp-a18）：2026-11-26 用户确认移除不再关注，已从清单移除并停用生产信源，不得以别名或其他 id 重新接入",
     "东南教师（gh_d073e2f083ea，原信源 mp-a19）：2026-11-26 用户确认移除不再关注，已从清单移除并停用生产信源，不得以别名或其他 id 重新接入",
     "小猴偷米、社彩东南、东南SAST、东大小宝：2026-11-26 用户确认不接入（已过时/不适合/不存在），不得再接入",
-    "八大书院独立账号：2026-11-26 用户确认无独立公众号，不再按独立号查找接入"
+    "八大书院独立账号：2026-11-26 用户确认无独立公众号，不再按独立号查找接入",
+    "东南大学医院（gh_56e606188bca，信源 mp-a17）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "牛顿的四维口袋（gh_ce0e89adbbf2，信源 mp-c13）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "东大长大桥国重 桥梁中心（gh_2f9ae5db012a，信源 mp-g07）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "nano2D Lab（gh_1d42865d7605，信源 mp-g08）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "东南法苑（gh_37d236067b12，信源 mp-g12）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "中外刑事法前沿（gh_8cb19ea17311，信源 mp-g13）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "医事法+（gh_b5e5d5d04040，信源 mp-g14-1）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "私法理论与实践（gh_02f15b73c9a6，信源 mp-g14-2）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入",
+    "CDPE计算机系统综合设计实践教学（gh_c63bc6298ca3，信源 mp-g17）：2026-11-29（America/Los_Angeles）用户明确移出爬取列表，保留禁用条目和历史数据，不得以别名或其他 id 恢复接入"
   ]
 }

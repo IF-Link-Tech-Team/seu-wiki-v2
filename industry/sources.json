@@ -18657,7 +18657,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-a20",
@@ -19018,7 +19018,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-c14",
@@ -19193,11 +19193,11 @@
     },
     {
       "id": "mp-c25",
-      "name": "公众号·东南法学",
+      "name": "公众号·东南法学SEU",
       "kind": "mp_account",
       "config": {
-        "ghid": "gh_5f8a21e16dae",
-        "nickname": "东南法学"
+        "ghid": "gh_b59e8b964116",
+        "nickname": "东南法学SEU"
       },
       "tier": "T1",
       "participation_mode": "editorial",
@@ -19664,7 +19664,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g08",
@@ -19683,7 +19683,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g09",
@@ -19759,7 +19759,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g13",
@@ -19778,7 +19778,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g14-1",
@@ -19797,7 +19797,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g14-2",
@@ -19816,7 +19816,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-g15",
@@ -19873,7 +19873,7 @@
       "interval_minutes": 1440,
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "mp-iflinkcommunity",
