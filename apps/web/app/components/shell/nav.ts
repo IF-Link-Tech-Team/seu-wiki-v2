@@ -1,7 +1,7 @@
 // Site navigation, one place for the desktop sidebar, the mobile tab bar and the mobile "更多" page.
 import type { ReactNode } from "react";
 import {
-  IconApps, IconBolt, IconBook, IconBookmark, IconChart, IconDoc, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
+  IconApps, IconBolt, IconBook, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
 } from "../icons";
 
 export interface NavItem {
@@ -10,21 +10,28 @@ export interface NavItem {
   icon: (p: { size?: number }) => ReactNode;
   /** Match the path exactly (the home page). */
   end?: boolean;
-  /** Extra top-level paths that belong to this nav item (e.g. 订阅 / 全部 under 信息聚合). */
+  /** Extra top-level paths that belong to this nav item (e.g. 订阅 / 全部 under 信息广场). */
   also?: string[];
   /** Shows the unread dot while the changelog has news. */
   changelog?: boolean;
 }
 
+const MODULES: NavItem[] = [
+  {
+    to: "/",
+    label: "信息广场",
+    icon: IconBolt,
+    end: true,
+    also: ["/subscription", "/welcome", "/all", "/for-you", "/hot", "/topics", "/items", "/story", "/search-busy"],
+  },
+  { to: "/handbook", label: "生存指南", icon: IconBook },
+  { to: "/experience-forum", label: "经验论坛", icon: IconPen },
+];
+
 export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "内容",
-    items: [
-      { to: "/", label: "信息聚合", icon: IconBolt, end: true, also: ["/subscription", "/welcome", "/all"] },
-      { to: "/experience-forum", label: "经验论坛", icon: IconPen },
-      { to: "/handbook", label: "生存手册", icon: IconBook },
-      { to: "/starred", label: "我的收藏", icon: IconBookmark },
-    ],
+    items: MODULES,
   },
   {
     title: "更多",
@@ -38,14 +45,12 @@ export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
 ];
 
 export const TABBAR: NavItem[] = [
-  { to: "/", label: "精选", icon: IconBolt, end: true },
-  { to: "/subscription", label: "订阅", icon: IconDoc },
-  { to: "/experience-forum", label: "论坛", icon: IconPen },
+  ...MODULES,
   { to: "/more", label: "更多", icon: IconApps, changelog: true },
 ];
 
 /** Pages reached from the mobile "更多" tab keep that tab highlighted. */
-export const MORE_PATHS = ["/more", "/all", "/for-you", "/hot", "/topics", "/starred", "/handbook", "/agent", "/about", "/changelog", "/feedback", "/terms", "/privacy"];
+export const MORE_PATHS = ["/more", "/account", "/starred", "/agent", "/about", "/changelog", "/feedback", "/terms", "/privacy"];
 
 export function tabIsActive(item: NavItem, pathname: string): boolean {
   if (item.also?.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;

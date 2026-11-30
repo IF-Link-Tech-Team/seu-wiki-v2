@@ -11,7 +11,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const doc = loaderData?.doc;
-  return pageMeta({ title: doc?.title ?? "生存手册", description: doc?.description ?? undefined, path: `/${doc?.slug ?? "survival"}`, type: "article" });
+  return pageMeta({ title: doc?.title ?? "生存指南", description: doc?.description ?? undefined, path: `/${doc?.slug ?? "survival"}`, type: "article" });
 }
 
 export function headers() {

@@ -178,6 +178,15 @@ test("public login opens onboarding before the subscription feed", async () => {
   }
 });
 
+test("account and forum return targets skip forced welcome onboarding", async () => {
+  for (const target of ["/account?tab=posts&from=forum-post", "/experience-forum?intent=post"]) {
+    const jar = await pendingFlow(target);
+    const complete = await app_.inject({ method: "GET", url: "/api/logto/bootstrap-complete", headers: { cookie: cookieHeader(jar) } });
+    assert.equal(complete.statusCode, 302);
+    assert.equal(complete.headers.location, target);
+  }
+});
+
 test("pending identity is consumed once, including concurrent bootstrap requests", async () => {
   rolesForUser = ["community_admin"];
   try {

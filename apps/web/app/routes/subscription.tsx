@@ -9,6 +9,7 @@ import { OptimizedOnboarding } from "../features/subscription/OptimizedOnboardin
 import { ProfileDialog } from "../features/subscription/ProfileDialog";
 import { OPTIMIZED_TOPIC_GROUPS } from "@aihot/industry/subscription-onboarding";
 import { FeedTopBar } from "../features/feed/FeedTopBar";
+import { accountLoginHref } from "../features/member/member-return";
 import { pageMeta } from "../lib/seo";
 
 const emptyProfile = (): SubscriptionProfile => ({ degree: "", college: "", enrollmentYear: "", international: "", interests: [], publishers: [], types: [], identityNotices: true });
@@ -72,8 +73,22 @@ export default function Subscription() {
   if (!memberId) return <div className="pb-8">
     {topBar}
     <div className="lg:card">
-      <EmptyState title="订阅功能登录后可解锁" action={configured ? <a href="/api/logto/sign-in?redirect=%2Fsubscription" className="font-medium text-accent hover:text-accent-ink">登录 IF.Link 账号</a> : <button disabled className="text-ink-4">登录暂未启用</button>}>
-        登录后，选择你的身份和兴趣，开启专属订阅。
+      <EmptyState
+        title="请先登录并定制订阅"
+        action={
+          configured ? (
+            <Link
+              to={accountLoginHref({ tab: "subscription", from: "subscription", redirect: "/subscription" })}
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink"
+            >
+              前往登录并定制
+            </Link>
+          ) : (
+            <button disabled className="text-ink-4">登录暂未启用</button>
+          )
+        }
+      >
+        登录后选择你的学院、培养层次和关注兴趣，即可在信息广场开启专属订阅流。
         {!configured && <span className="mt-3 block">账号登录尚未启用，请稍后再试。</span>}
         {unavailable && <span role="alert" className="mt-3 block">暂时无法确认登录状态，请稍后刷新重试。</span>}
       </EmptyState>
