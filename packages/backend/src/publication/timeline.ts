@@ -181,32 +181,18 @@ export async function loadTimeline(q: TimelineQuery): Promise<Omit<TimelineRespo
       latestDevelopment: newest ? { factId: newest.public_id, title: newest.title, at: new Date(newestAt).toISOString(), precision: newestMember.published_at_precision } : null,
     };
     const showGroup = group.reportCount > 1 || group.developmentCount > 1;
-    planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: rep.id, originArticleId: mainOriginId, group: showGroup ? group : null });
+    planned.push({ key: g.gk, anchorAt: g.anchor_at.toISOString(), id: mainOriginId ?? rep.id, originArticleId: mainOriginId, group: showGroup ? group : null });
   }
 
   // Recheck scope when hydrating: a withdrawal may commit after the narrow representative read.
   const rows = new Map(planned.length ? (await sql<ItemRow[]>`
     SELECT ${ITEM_COLUMNS} ${ITEM_FROM} WHERE p.article_id IN ${sql(planned.map((p) => p.id))}
-      AND ${selectedCondition(now)} ${filterSql(q)}`).map((row) => [row.id, row]) : []);
-  // Option A: when the earliest origin article is public/eligible (even if unselected) and a later
-  // repost represents the card, attribute the card's outer source label to the earliest origin.
-  const fallbackOriginIds = [...new Set(planned.filter((p) => p.originArticleId && p.originArticleId !== p.id).map((p) => p.originArticleId!))];
-  const originAttribution = new Map(
-    fallbackOriginIds.length
-      ? (await sql<{ id: string; source_name: string }[]>`
-          SELECT p.article_id AS id, s.name AS source_name
-          FROM publications p JOIN sources s ON s.id = p.source_id
-          WHERE p.article_id IN ${sql(fallbackOriginIds)}
-            AND ${listedCondition(now)} AND p.eligible ${filterSql(q)}`).map((o) => [o.id, o.source_name])
-      : [],
-  );
-  const cards: TimelineCard[] = planned.flatMap(({ id, key, anchorAt, originArticleId, group }) => {
+      AND ${listedCondition(now)} AND p.eligible ${filterSql(q)}`).map((row) => [row.id, row]) : []);
+  const cards: TimelineCard[] = planned.flatMap(({ id, key, anchorAt, group }) => {
     const row = rows.get(id);
     if (!row) return [];
     if (group) group.story = row.story_public_id ? { publicId: row.story_public_id, title: row.story_title ?? "" } : null;
     const item = toFeedItemSummary(row);
-    const originName = originArticleId && originArticleId !== id ? originAttribution.get(originArticleId) : undefined;
-    if (originName) item.source = { name: originName };
     return [{ key, anchorAt, item, group }];
   });
   const schedules = await loadActivitySchedules(cards, q, now);

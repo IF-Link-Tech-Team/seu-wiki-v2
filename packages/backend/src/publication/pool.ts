@@ -242,10 +242,22 @@ export async function loadPool(query: PoolQuery): Promise<PoolResponse> {
     return { rows, total: Number(n) };
   };
 
-  const { rows, total } = docsOnly ? { rows: [] as ItemRow[], total: 0 } : q ? await withSearchCapacity(run) : await run(sql);
+  const result = docsOnly ? { rows: [] as ItemRow[], total: 0 } : q ? await withSearchCapacity(run) : await run(sql);
+  let { rows } = result;
+  const { total } = result;
+  // A search may match only a repost. Keep the matched group's rank but show its actual
+  // origin when that publication is visible and passes the current non-search filters.
+  const matchedFacts = [...new Set(rows.flatMap((r) => r.fact_id === null ? [] : [r.fact_id]))];
+  if (matchedFacts.length) {
+    const origins = await sql<ItemRow[]>`
+      SELECT ${ITEM_COLUMNS} ${ITEM_FROM}
+      JOIN facts origin_fact ON origin_fact.origin_article_id = p.article_id
+      WHERE origin_fact.id IN ${sql(matchedFacts)} AND ${listedCondition(now)} AND p.eligible ${filters}`;
+    const byFact = new Map(origins.map((r) => [Number(r.fact_id), r]));
+    rows = rows.map((r) => r.fact_id === null ? r : byFact.get(Number(r.fact_id)) ?? r);
+  }
   const pageFactIds = [...new Set(rows.map((r) => r.fact_id).filter((id): id is number => id !== null))];
   const groups: Record<string, GroupInfo> = {};
-  const originNamesByFact = new Map<number, { articleId: string; sourceName: string }>();
   if (pageFactIds.length > 0) {
     type PoolMember = { fact_id: number; article_id: string; source_id: string; source_name: string };
     const [factRows, memberRows] = await Promise.all([
@@ -266,11 +278,6 @@ export async function loadPool(query: PoolQuery): Promise<PoolResponse> {
       if (list) list.push(m);
       else byFact.set(fid, [m]);
     }
-    for (const [fid, f] of factMap) {
-      if (!f.origin_article_id) continue;
-      const originMember = (byFact.get(fid) ?? []).find((m) => m.article_id === f.origin_article_id);
-      if (originMember) originNamesByFact.set(fid, { articleId: originMember.article_id, sourceName: originMember.source_name });
-    }
     for (const row of rows) {
       if (row.fact_id === null) continue;
       const fid = Number(row.fact_id);
@@ -290,10 +297,6 @@ export async function loadPool(query: PoolQuery): Promise<PoolResponse> {
   }
   const items = rows.map((row) => {
     const summary = toFeedItemSummary(row);
-    if (row.fact_id !== null) {
-      const origin = originNamesByFact.get(Number(row.fact_id));
-      if (origin && origin.articleId !== row.id) summary.source = { name: origin.sourceName };
-    }
     return summary;
   });
 

@@ -492,10 +492,10 @@ async function findContentMatches(a: ArticleRow): Promise<{ direct: DirectConten
     const row: PoolRow = { article_id: r.article_id, fact_id: Number(r.fact_id), story_id: Number(r.story_id), fact_title: r.fact_title };
     const sim = fp.normalizedBody && r.body_text ? classifyBodySimilarity(fp.normalizedBody, normalizeBodyForFingerprint(r.body_text)) : { kind: "none" as const, score: 0 };
     const titleSim = lexicalSimilarity(a.title, r.title);
-    if (sim.kind === "exact" || sim.kind === "near" || sim.kind === "candidate" || titleSim >= 0.35) {
+    if (sim.kind === "exact" || sim.kind === "near") {
       return { direct: { ...row, matchKind: "ref_link", matchScore: Math.max(sim.score, Math.min(1, Math.round(Math.max(titleSim, 0.9) * 10000) / 10000)) }, boosted: [] };
     }
-    addBoost(row);
+    if (sim.kind === "candidate" || titleSim >= 0.35) addBoost(row);
   }
 
   // 3. Near-verbatim body match via 64-bit SimHash recall + 4-gram Jaccard/containment check.

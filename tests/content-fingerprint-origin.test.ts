@@ -217,7 +217,7 @@ test("cross-source reposts fold automatically without LLM, attribute earliest or
     // Verify Home Timeline (Option A): card uses selected mp1 content, but outer source is attributed to 教务处官网!
     const tl = await loadTimeline({ channel: "all", category: null, tag: null, sources: [srcWeb, srcMp1, srcMp2], now });
     assert.equal(tl.cards.length, 1);
-    assert.equal(tl.cards[0]!.item.id, mp1Res.articleId);
+    assert.equal(tl.cards[0]!.item.id, webRes.articleId);
     assert.equal(tl.cards[0]!.item.source.name, "教务处官网");
     assert.equal(tl.cards[0]!.group?.additionalSourceCount, 2);
 
@@ -231,6 +231,14 @@ test("cross-source reposts fold automatically without LLM, attribute earliest or
     assert.ok(grp);
     assert.equal(grp!.additionalSourceCount, 2);
     assert.equal(grp!.reportCount, 3);
+
+    // A term unique to the repost still finds the group, but the card links to the origin.
+    for (const tab of ["time", "relevance"] as const) {
+      const search = await loadPool({ channel: "all", category: null, tag: null, sources: [srcWeb, srcMp1, srcMp2], q: "转载", tab, now });
+      assert.equal(search.total, 1);
+      assert.equal(search.items[0]?.id, webRes.articleId);
+      assert.equal(search.items[0]?.source.name, "教务处官网");
+    }
 
     // Verify group expansion lists earliest origin first
     const expanded = await loadGroupReports({ factPublicId: grp!.factId, channel: "all", category: null, tag: null, topicTags: null, cursor: null, take: 10, revision: null }, now);
