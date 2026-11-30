@@ -104,7 +104,7 @@ export function registerSite(app: FastifyInstance) {
     const lane = body.lane === "possible" || body.lane === "excluded" || body.lane === "matched" ? body.lane : "feed";
     const requestedPage = Math.floor(Number(body.page));
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-    return reply.send(await loadSubscription({ profile: body.profile, asOf, lane, page, q: typeof body.q === "string" ? body.q.slice(0,100) : "" }));
+    return reply.send(await loadSubscription({ profile: body.profile, asOf, lane, page, pagination: body.pagination === "days" ? "days" : "items", q: typeof body.q === "string" ? body.q.slice(0,100) : "" }));
   }));
   app.get("/api/site/subscription-taxonomy", siteHandler(async (req, reply) => {
     reply.header("Cache-Control", "private, no-store");

@@ -1,4 +1,5 @@
 import type { SubscriptionProfile } from "@aihot/contracts/subscription";
+import { parsePresentation } from "@aihot/contracts/subscription-presentation";
 import { OPTIMIZED_TOPIC_GROUPS, OPTIMIZED_TOPIC_NAMES } from "@aihot/industry/subscription-onboarding";
 import { SUBSCRIPTION_TAXONOMY as TAX } from "@aihot/industry/subscription-v2";
 import { migrateLegacySubscription } from "../publication/subscription-rules.ts";
@@ -68,6 +69,7 @@ export function parseSubscriptionProfile(value: unknown): SubscriptionProfile {
     publishers: selection(raw.publishers, "关注机构", publisherIds),
     types: selection(raw.types, "内容类型", typeIds),
     identityNotices: raw.identityNotices,
+    ...(raw.presentation === undefined ? {} : { presentation: parsePresentation(raw.presentation) }),
     ...(raw.mode === undefined ? {} : { mode: raw.mode }),
     ...(raw.followOwnCollege === undefined ? {} : { followOwnCollege: raw.followOwnCollege }),
     ...(raw.followColleges === undefined ? {} : { followColleges: followColleges(raw.followColleges) }),

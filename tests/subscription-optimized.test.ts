@@ -10,6 +10,16 @@ const day = "2026-10-25";
 function form() { const p = toOptimizedProfile(); p.userIdentity = { degree: "本科生", college: "计算机科学与工程学院", enrollmentYear: "2025" }; return p; }
 function message(summary = "面向全校学生，欢迎参加。", source = "计算机科学与工程学院") { return annotate({ title: "人工智能学术报告预告", summary, source }, true); }
 
+test("展示偏好在重新填写和归一化后保留，但不影响订阅匹配", () => {
+  const value = form(); value.subscriptionPreferences.topics = ["AI/机器学习"];
+  const plain = fromOptimizedProfile(value);
+  const presentation = { view: "columns" as const, columns: [{ name: "AI", topics: ["topic:AI/机器学习"] }, { name: "实习", topics: ["topic:实习"] }] as [{ name: string; topics: string[] }, { name: string; topics: string[] }] };
+  const converted = fromOptimizedProfile(value, { ...plain, presentation });
+  assert.deepEqual(converted.presentation, presentation);
+  assert.deepEqual(normalize(converted).presentation, presentation);
+  assert.deepEqual(match(message(), normalize(converted), day), match(message(), normalize(plain), day));
+});
+
 test("optimized HTML selections survive conversion and normalization, including its formerly reserved topics", () => {
   const value = form(); value.subscriptionPreferences.topics = [...new Set(OPTIMIZED_TOPIC_GROUPS.flatMap(g => g.subgroups.flatMap(s => [...s.tags])))];
   const converted = fromOptimizedProfile(value);

@@ -116,8 +116,12 @@ export function resolveActivitySchedule(raw: unknown, related: Array<{ editorial
 
 /** Batch only the current selected page and its public related notices; a page read never calls AI. */
 export async function loadActivitySchedules(cards: TimelineCard[], filters: TimelineFilters, now: Date): Promise<Map<string, ActivitySchedule>> {
-  if (!cards.length) return new Map();
-  const ids = cards.map((card) => card.item.id);
+  return loadActivitySchedulesForItems(cards.filter(card => card.item.selected).map(card => card.item.id), filters, now);
+}
+
+/** Subscription batches use the same public schedule and correction rules as the timeline. */
+export async function loadActivitySchedulesForItems(ids: string[], filters: TimelineFilters, now: Date): Promise<Map<string, ActivitySchedule>> {
+  if (!ids.length) return new Map();
   type Row = { id: string; selected: boolean; story_id: number | null; fact_id: number | null; at: Date; editorial: unknown };
   const columns = sql`p.article_id AS id, p.selected, p.story_id, p.fact_id, coalesce(p.published_at, p.timeline_at) AS at,
     an.output->'editorial' AS editorial`;
@@ -143,11 +147,11 @@ export async function loadActivitySchedules(cards: TimelineCard[], filters: Time
       ORDER BY coalesce(p.published_at, p.timeline_at) DESC, p.article_id LIMIT 101
     ) related` : [];
   const result = new Map<string, ActivitySchedule>();
-  for (const card of cards) {
-    const base = bases.find((row) => row.id === card.item.id);
-    if (!base?.selected || !card.item.selected) continue;
-    const related = relatedRows.filter((row) => base.story_id !== null ? row.story_id === base.story_id
-      : base.fact_id !== null && row.story_id === null && row.fact_id === base.fact_id);
+  for (const id of ids) {
+    const base = bases.find((row) => row.id === id);
+    if (!base?.selected) continue;
+    const related = [...bases, ...relatedRows].filter((row) => row.id !== base.id && (base.story_id !== null ? row.story_id === base.story_id
+      : base.fact_id !== null && row.story_id === null && row.fact_id === base.fact_id));
     const schedule = related.length > 100 ? review()
       : resolveActivitySchedule(base.editorial, related.map((row) => ({ editorial: row.editorial, at: row.at.getTime() })), base.at.getTime());
     if (schedule) result.set(base.id, schedule);
