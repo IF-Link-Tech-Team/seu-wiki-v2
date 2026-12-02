@@ -23,6 +23,7 @@ export function FeedTopBar({
   searchKeep = {},
   searchAutoFocus = false,
   sourceTargetPath,
+  hideSearch = false,
 }: {
   active: string;
   title: string;
@@ -35,6 +36,8 @@ export function FeedTopBar({
   showMobileSearchBar?: boolean;
   /** Redirect target when picking a source on a route that doesn't filter by sources itself (e.g. /subscription). */
   sourceTargetPath?: string;
+  /** Hide the global feed search box on routes that provide their own scoped search (e.g. /subscription). */
+  hideSearch?: boolean;
 }) {
   return (
     <header className="mb-4">
@@ -47,16 +50,18 @@ export function FeedTopBar({
           <TodayLabel />
         </div>
         <CategoryTabs active={active} layoutId="feed-top-tabs-mobile" size="sm" className="mt-1" />
-        <div className="mt-2.5">
-          <UnifiedSearchFilter
-            options={sourceOptions}
-            selected={selectedSources}
-            defaultValue={searchDefaultValue}
-            keep={searchKeep}
-            autoFocus={searchAutoFocus}
-            targetPath={sourceTargetPath}
-          />
-        </div>
+        {!hideSearch && (
+          <div className="mt-2.5">
+            <UnifiedSearchFilter
+              options={sourceOptions}
+              selected={selectedSources}
+              defaultValue={searchDefaultValue}
+              keep={searchKeep}
+              autoFocus={searchAutoFocus}
+              targetPath={sourceTargetPath}
+            />
+          </div>
+        )}
         {selectedSources.length > 0 && (
           <div className="mt-2">
             <SelectedSourceChips options={sourceOptions} selected={selectedSources} />
@@ -68,15 +73,17 @@ export function FeedTopBar({
       <div className="hidden lg:block">
         <div className="flex items-center justify-between gap-3">
           <CategoryTabs active={active} layoutId="feed-top-tabs" size="sm" className="min-w-0 flex-1" />
-          <UnifiedSearchFilter
-            options={sourceOptions}
-            selected={selectedSources}
-            defaultValue={searchDefaultValue}
-            keep={searchKeep}
-            autoFocus={searchAutoFocus}
-            targetPath={sourceTargetPath}
-            className="w-60 shrink-0 xl:w-72"
-          />
+          {!hideSearch && (
+            <UnifiedSearchFilter
+              options={sourceOptions}
+              selected={selectedSources}
+              defaultValue={searchDefaultValue}
+              keep={searchKeep}
+              autoFocus={searchAutoFocus}
+              targetPath={sourceTargetPath}
+              className="w-60 shrink-0 xl:w-72"
+            />
+          )}
         </div>
         {selectedSources.length > 0 && (
           <div className="mt-2.5">

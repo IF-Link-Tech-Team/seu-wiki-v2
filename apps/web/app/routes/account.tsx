@@ -1,24 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import type { SubscriptionProfile } from "@aihot/contracts/subscription";
-import { SUBSCRIPTION_TAXONOMY as TAX } from "@aihot/industry/subscription-v2";
-import { OPTIMIZED_TOPIC_GROUPS } from "@aihot/industry/subscription-onboarding";
 import { IconUsers } from "../components/icons";
 import { EmptyState } from "../components/ui/Page";
 import { PillTabs } from "../components/ui/Tabs";
 import { ForumPostsPanel } from "../features/account/ForumPostsPanel";
 import { StarredPanel } from "../features/account/StarredPanel";
 import { safeInternalRedirect } from "../features/member/member-return";
+import { ConfirmDialog } from "../features/subscription/ConfirmDialog";
 import { OptimizedOnboarding } from "../features/subscription/OptimizedOnboarding";
 import { ProfileDialog } from "../features/subscription/ProfileDialog";
+import { SubscriptionProfileSummary } from "../features/subscription/SubscriptionProfileSummary";
 import { apiGet, ApiError } from "../lib/api.server";
 import { FORUM_BASE } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 
 type AccountTab = "subscription" | "starred" | "posts";
-
-const tags = TAX.tags as readonly { id: string; label: string; dimension: string; reserved: boolean }[];
-const tagLabel = (id: string) => tags.find((t) => t.id === id)?.label ?? id;
 
 const REASON_COPY: Record<string, string> = {
   subscription: "请先登录 IF.Link 统一账号，登录后即可设置偏好并开启个性化订阅。",
@@ -115,6 +112,7 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<SubscriptionProfile | null>(data.profile);
   const [revision, setRevision] = useState(data.revision);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [saving, setSaving] = useState(false);
   const [subError, setSubError] = useState("");
   const [subNotice, setSubNotice] = useState("");
@@ -157,8 +155,7 @@ export default function AccountPage() {
         body: JSON.stringify({ profile: draft, revision }),
       });
       if (response.status === 401) {
-        window.location.reload();
-        throw new Error("登录已失效，请重新登录。");
+        throw new Error("登录已失效（已自动暂存你的设置草稿），请刷新页面重新登录后保存。");
       }
       if (response.status === 409) throw new Error("设置已在另一页面更新，请刷新后再修改。");
       if (!response.ok) {
@@ -191,8 +188,10 @@ export default function AccountPage() {
       if (!response.ok) throw new Error("订阅偏好未能清除，请重试。");
       setProfile(null);
       setRevision(0);
+      setConfirmReset(false);
       setSubNotice("已清除订阅偏好。");
     } catch (e) {
+      setConfirmReset(false);
       setSubError(e instanceof Error ? e.message : "订阅偏好未能清除，请重试。");
     } finally {
       setSaving(false);
@@ -200,8 +199,9 @@ export default function AccountPage() {
   }
 
   const displayName = data.member?.name || data.member?.email || "已登录用户";
-  const secondaryBtn = "inline-flex h-9 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
-  const primaryBtn = "inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40";
+  const secondaryBtn = "inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
+  const primaryBtn = "inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40";
+  const dangerBtn = "inline-flex min-h-10 items-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40";
 
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-12">
@@ -325,39 +325,21 @@ export default function AccountPage() {
                         <h2 className="text-[16px] font-semibold text-ink">当前订阅画像</h2>
                         <p className="mt-0.5 text-[12.5px] text-ink-3">修改后将同步应用到信息广场的「订阅」信息流。</p>
                       </div>
-                      <Link to="/subscription" className="text-[13px] font-medium text-accent hover:text-accent-ink">
+                      <Link
+                        to="/subscription"
+                        className="inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent-softer hover:text-accent-ink"
+                      >
                         前往订阅信息流 →
                       </Link>
                     </div>
-                    <dl className="space-y-2 border-t border-line-soft pt-3 text-[13.5px] leading-relaxed">
-                      <div className="flex flex-wrap gap-x-2">
-                        <dt className="text-ink-4">身份与学院：</dt>
-                        <dd className="text-ink">{[profile.degree, profile.college].filter(Boolean).join(" · ") || "尚未填写"}</dd>
-                      </div>
-                      <div className="flex flex-wrap gap-x-2">
-                        <dt className="text-ink-4">关注兴趣：</dt>
-                        <dd className="text-ink">{profile.interests.map(tagLabel).join("、") || "尚未选择"}</dd>
-                      </div>
-                      {profile.publishers.length > 0 && (
-                        <div className="flex flex-wrap gap-x-2">
-                          <dt className="text-ink-4">关注机构：</dt>
-                          <dd className="text-ink">{profile.publishers.map(tagLabel).join("、")}</dd>
-                        </div>
-                      )}
-                      {!!profile.topicGroups?.length && (
-                        <div className="flex flex-wrap gap-x-2">
-                          <dt className="text-ink-4">关注方向：</dt>
-                          <dd className="text-ink">
-                            {profile.topicGroups.map((id) => OPTIMIZED_TOPIC_GROUPS.find((g) => g.id === id)?.label ?? id).join("、")}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
+                    <div className="border-t border-line-soft pt-3">
+                      <SubscriptionProfileSummary profile={profile} />
+                    </div>
                     <div className="flex flex-wrap gap-2.5 pt-2">
                       <button type="button" className={primaryBtn} onClick={() => setEditingProfile(true)}>
                         修改订阅偏好
                       </button>
-                      <button type="button" className={secondaryBtn} disabled={saving} onClick={() => void resetProfile()}>
+                      <button type="button" className={dangerBtn} disabled={saving} onClick={() => setConfirmReset(true)}>
                         清除偏好
                       </button>
                     </div>
@@ -376,9 +358,25 @@ export default function AccountPage() {
                 )}
 
                 {editingProfile && (
-                  <ProfileDialog onCancel={() => setEditingProfile(false)}>
-                    <OptimizedOnboarding initialProfile={profile} onComplete={saveProfile} />
+                  <ProfileDialog
+                    title={profile ? "修改订阅偏好" : "开启个性化订阅"}
+                    subtitle="选择你的校园身份与关注方向气泡，保存后立即同步到订阅流"
+                    onCancel={() => setEditingProfile(false)}
+                  >
+                    <OptimizedOnboarding initialProfile={profile} compact onComplete={saveProfile} />
                   </ProfileDialog>
+                )}
+
+                {confirmReset && (
+                  <ConfirmDialog
+                    title="确认清除所有订阅偏好？"
+                    description="清除后将移除你已选择的学院、关注方向、重点分栏与降噪规则。"
+                    confirmLabel="确认清除"
+                    danger
+                    busy={saving}
+                    onConfirm={() => void resetProfile()}
+                    onCancel={() => setConfirmReset(false)}
+                  />
                 )}
               </div>
             )}
