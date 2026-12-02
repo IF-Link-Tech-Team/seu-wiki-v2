@@ -23,9 +23,9 @@ test("authenticated subscription renders setup privately", async () => {
   assert.match(res.headers.get("cache-control")??"",/private.*no-store/);
   const html=await res.text();
   assert.ok(html.includes("首次使用设置"));
-  assert.ok(html.includes("<iframe"));
-  assert.ok(html.includes("<dialog"));
-  assert.ok(html.includes("欢迎回来"));
+  assert.ok(!html.includes("<iframe"));
+  assert.ok(html.includes("个性化订阅"));
+  assert.ok(html.includes("暂不设置，先逛精选"));
   assert.ok(!html.includes("取消修改"));
   assert.ok(!html.includes("请先登录并定制订阅"));
 });

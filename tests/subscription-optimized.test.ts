@@ -31,11 +31,10 @@ test("optimized HTML selections survive conversion and normalization, including 
   assert.notEqual(match(recruitment, profile, day).lane, "excluded");
 });
 
-test("the onboarding HTML keeps the same child-tag list as the industry package", () => {
-  const html = readFileSync(new URL("../apps/web/app/features/subscription/optimized-profile.html", import.meta.url), "utf8");
-  const block = html.slice(html.indexOf("const tagChildren = {"), html.indexOf("};", html.indexOf("const tagChildren = {")));
-  const parsed = Object.fromEntries([...block.matchAll(/"([^"]+)"\s*:\s*\[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1])]));
-  assert.deepEqual(parsed, TOPIC_TAG_CHILDREN);
+test("the native topic bubble picker imports TOPIC_TAG_CHILDREN directly from the industry package", () => {
+  const picker = readFileSync(new URL("../apps/web/app/features/subscription/TopicBubblePicker.tsx", import.meta.url), "utf8");
+  assert.match(picker, /TOPIC_TAG_CHILDREN/);
+  assert.match(picker, /@aihot\/industry\/subscription-onboarding/);
 });
 
 test("explicit group selection expands to its actual supplied leaves; opening a group does not select it", () => {

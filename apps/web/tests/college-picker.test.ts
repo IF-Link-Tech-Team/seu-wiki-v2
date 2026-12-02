@@ -1,79 +1,118 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
 import { test } from "node:test";
+import {
+  addFollowedCollege,
+  COLLEGES,
+  computeBubbleLayout,
+  matchColleges,
+  searchTopics,
+  selectOwnCollege,
+  subscribedGroupIds,
+  toggleChildTopic,
+  toggleParentTopic,
+  toggleTopicGroup,
+} from "../app/features/subscription/onboarding-data.ts";
+import { OPTIMIZED_TOPIC_GROUPS } from "@aihot/industry/subscription-onboarding";
 
-const html = readFileSync(new URL("../app/features/subscription/optimized-profile.html", import.meta.url), "utf8");
-const script = html.slice(html.indexOf("      function bindCollegePicker("), html.indexOf("      function selectedTopicChips("));
-const colleges = ["机械工程学院", "计算机科学与工程学院", "吴健雄学院", "医学院", "公共卫生学院"];
-
-function picker(multiple = true, followed: string[] = []) {
-  const listeners = new Map<string, (event: any) => void>();
-  const attributes = new Map<string, string>();
-  const input = { value: "", setAttribute: (key: string, value: string) => attributes.set(key, value), removeAttribute: (key: string) => attributes.delete(key),
-    focus() {}, addEventListener: (name: string, handler: any) => listeners.set(name, handler) };
-  const options = { hidden: true, innerHTML: "", addEventListener: (name: string, handler: any) => listeners.set(`options:${name}`, handler), querySelectorAll: () => [] };
-  const profile = { userIdentity: { college: "吴健雄学院" }, subscriptionPreferences: { followedColleges: [...followed] } };
-  let renders = 0;
-  runInNewContext(script + '\nbindCollegePicker("search", "options", multiple);', {
-    profile, colleges, multiple, followCollegeQuery: "", esc: (value: string) => value,
-    renderStep1: () => renders++, document: { getElementById: (id: string) => id === "options" ? options : input },
-  });
-  const fire = (name: string, event = {}) => listeners.get(name)?.({ preventDefault() {}, ...event });
-  return { profile, input, options, attributes, fire, renders: () => renders,
-    type(value: string) { input.value = value; fire("input"); },
-    choose(value: string) { fire("options:click", { target: { closest: () => ({ dataset: { college: value } }) } }); } };
-}
-
-test("Chinese keyword survives blur; only choosing a canonical option adds a college", () => {
-  const h = picker();
-  h.type("机械");
-  assert.match(h.options.innerHTML, /机械工程学院/);
-  assert.doesNotMatch(h.options.innerHTML, /计算机科学/);
-  assert.equal(h.renders(), 0);
-  h.fire("change"); h.fire("blur");
-  assert.equal(h.input.value, "机械");
-  assert.deepEqual(h.profile.subscriptionPreferences.followedColleges, []);
-  h.choose("机械工程学院");
-  assert.deepEqual(h.profile.subscriptionPreferences.followedColleges, ["机械工程学院"]);
+test("empty query browses available colleges while excluding own and already-followed ones", () => {
+  const all = matchColleges("", { exclude: ["吴健雄学院", "机械工程学院"] });
+  assert.equal(all.length, COLLEGES.length - 2);
+  assert.ok(!all.some((item) => item.name === "吴健雄学院" || item.name === "机械工程学院"));
 });
 
-test("IME confirmation does not select early; Enter selects a unique completed result", () => {
-  const h = picker();
-  h.fire("compositionstart"); h.type("计算机");
-  assert.equal(h.options.hidden, true);
-  h.fire("keydown", { key: "Enter", isComposing: true });
-  assert.equal(h.renders(), 0);
-  h.fire("compositionend");
-  assert.equal(h.options.hidden, false);
-  h.fire("keydown", { key: "Enter" });
-  assert.deepEqual(h.profile.subscriptionPreferences.followedColleges, ["计算机科学与工程学院"]);
+test("SEU campus abbreviations match canonical college names", () => {
+  assert.equal(matchColleges("计院")[0]?.name, "计算机科学与工程学院");
+  assert.equal(matchColleges("计院")[0]?.matchedAlias, "计院");
+  assert.equal(matchColleges("吴院")[0]?.name, "吴健雄学院");
+  assert.equal(matchColleges("未院")[0]?.name, "未来技术学院");
+  assert.equal(matchColleges("经管")[0]?.name, "经济管理学院");
+  assert.equal(matchColleges("信院")[0]?.name, "信息科学与工程学院");
+  assert.equal(matchColleges("机械")[0]?.name, "机械工程学院");
+  assert.equal(matchColleges("不存在的学院").length, 0);
 });
 
-test("own college, duplicates, unknown names and selections above the limit are rejected", () => {
-  const h = picker(true, ["机械工程学院"]);
-  h.type("学院");
-  assert.doesNotMatch(h.options.innerHTML, /吴健雄学院|机械工程学院/);
-  h.choose("机械工程学院"); h.choose("吴健雄学院"); h.choose("机院");
-  assert.equal(h.profile.subscriptionPreferences.followedColleges.length, 1);
-  const full = picker(true, Array.from({ length: 10 }, (_, i) => `学院${i}`));
-  full.choose("机械工程学院");
-  assert.equal(full.profile.subscriptionPreferences.followedColleges.length, 10);
+test("own college, duplicates, non-canonical text and selections above 10 are rejected", () => {
+  const base = ["机械工程学院"];
+  assert.deepEqual(addFollowedCollege(base, "机械工程学院", "吴健雄学院"), base);
+  assert.deepEqual(addFollowedCollege(base, "吴健雄学院", "吴健雄学院"), base);
+  assert.deepEqual(addFollowedCollege(base, "计院", "吴健雄学院"), base);
+  assert.deepEqual(addFollowedCollege(base, "计算机科学与工程学院", "吴健雄学院"), [
+    "机械工程学院",
+    "计算机科学与工程学院",
+  ]);
+  const full = COLLEGES.slice(0, 10);
+  assert.equal(addFollowedCollege(full, COLLEGES[11]!, "").length, 10);
 });
 
-test("empty and unmatched queries never select stale results; ambiguous Enter waits for a choice", () => {
-  const h = picker();
-  h.type("机械"); h.type(""); h.fire("keydown", { key: "Enter" });
-  h.type("不存在");
-  assert.match(h.options.innerHTML, /没有匹配/);
-  h.fire("keydown", { key: "Enter" });
-  h.type("学院"); h.fire("keydown", { key: "Enter" });
-  assert.equal(h.renders(), 0);
+test("selecting own college uses canonical name and removes duplicate follow", () => {
+  const result = selectOwnCollege("机械工程学院", ["机械工程学院", "吴健雄学院"]);
+  assert.equal(result.college, "机械工程学院");
+  assert.deepEqual(result.followedColleges, ["吴健雄学院"]);
 });
 
-test("selecting own college uses the canonical name and removes a duplicate follow", () => {
-  const h = picker(false, ["机械工程学院"]);
-  h.type("机械"); h.choose("机械工程学院");
-  assert.equal(h.profile.userIdentity.college, "机械工程学院");
-  assert.deepEqual(Array.from(h.profile.subscriptionPreferences.followedColleges), []);
+test("topic search matches groups, parent tags and third-level child keywords", () => {
+  const cet = searchTopics("四六级");
+  assert.ok(cet.matchedGroups.has("study"));
+  assert.ok(cet.matchedTags.has("选课与成绩"));
+  assert.ok(cet.matchedChildren.has("四六级"));
+
+  const autumn = searchTopics("秋招");
+  assert.ok(autumn.matchedGroups.has("career"));
+  assert.ok(autumn.matchedTags.has("校园招聘"));
+  assert.ok(autumn.matchedChildren.has("秋招"));
+
+  const empty = searchTopics("   ");
+  assert.equal(empty.active, false);
+});
+
+test("topic bubble state toggles cleanly across whole group, parent tag, and child tag", () => {
+  let state = { topicGroups: [] as string[], topics: [] as string[] };
+  state = toggleTopicGroup(state, "research");
+  assert.deepEqual(state.topicGroups, ["research"]);
+  assert.deepEqual(state.topics, []);
+  assert.deepEqual(subscribedGroupIds(state), ["research"]);
+
+  // Selecting a specific tag inside a whole-subscribed group switches out of whole-group only when toggled off,
+  // or adds fine-grained selection when not whole-subscribed.
+  state = toggleTopicGroup(state, "research");
+  assert.deepEqual(state.topicGroups, []);
+
+  state = toggleParentTopic(state, "学科竞赛");
+  assert.deepEqual(state.topics, ["学科竞赛"]);
+  assert.deepEqual(subscribedGroupIds(state), ["research"]);
+
+  // Clicking a child tag adds it independently; toggling parent cleans duplicate children when selected.
+  state = toggleChildTopic(state, "四六级");
+  assert.deepEqual(state.topics, ["学科竞赛", "四六级"]);
+  assert.deepEqual(subscribedGroupIds(state), ["study", "research"]);
+});
+
+test("organic bubble layout keeps initial 9 groups and exploded children non-overlapping and inside bounds", () => {
+  const allIds = OPTIMIZED_TOPIC_GROUPS.map((g) => g.id);
+  for (const width of [360, 740]) {
+    const initial = computeBubbleLayout({ width, groupIds: allIds, expandedGroups: [], expandedTags: [] });
+    assert.equal(initial.nodes.length, 9);
+    assert.equal(initial.edges.length, 0);
+
+    const exploded = computeBubbleLayout({
+      width,
+      groupIds: allIds,
+      expandedGroups: ["research", "further"],
+      expandedTags: ["学科竞赛", "保研"],
+    });
+    assert.ok(exploded.nodes.length > 20);
+    assert.ok(exploded.edges.length > 10);
+    for (const n of exploded.nodes) {
+      assert.ok(n.x - n.r >= 0 && n.x + n.r <= width + 0.5, `x out of bounds for ${n.id}`);
+      assert.ok(n.y - n.r >= 0 && n.y + n.r <= exploded.height + 0.5, `y out of bounds for ${n.id}`);
+    }
+    for (let i = 0; i < exploded.nodes.length; i++) {
+      for (let j = i + 1; j < exploded.nodes.length; j++) {
+        const a = exploded.nodes[i]!;
+        const b = exploded.nodes[j]!;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        assert.ok(dist >= a.r + b.r - 2, `overlap between ${a.id} and ${b.id}: ${dist} < ${a.r + b.r}`);
+      }
+    }
+  }
 });
