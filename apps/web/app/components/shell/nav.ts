@@ -22,7 +22,7 @@ const MODULES: NavItem[] = [
     label: "信息广场",
     icon: IconBolt,
     end: true,
-    also: ["/subscription", "/welcome", "/all", "/for-you", "/hot", "/topics", "/items", "/story", "/search-busy"],
+    also: ["/subscription", "/welcome", "/all", "/nav", "/for-you", "/hot", "/topics", "/items", "/story", "/search-busy"],
   },
   { to: "/handbook", label: "生存指南", icon: IconBook },
   { to: "/experience-forum", label: "经验论坛", icon: IconPen },
