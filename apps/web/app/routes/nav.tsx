@@ -33,10 +33,10 @@ function SiteCard({ site }: { site: OfficialSite }) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="card card-hover group flex h-full flex-col gap-1.5 bg-surface p-4 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-[1px] hover:border-accent/40"
+      className="card card-hover group flex h-full flex-col justify-center gap-1.5 bg-surface px-4 py-3.5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-[1px] hover:border-accent/40"
     >
-      <div className="flex items-start gap-2">
-        <span className="min-w-0 text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 truncate text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
           {site.name}
         </span>
         {site.networkTag === "campus" && (
@@ -51,13 +51,12 @@ function SiteCard({ site }: { site: OfficialSite }) {
         )}
         <IconArrowUpRight
           size={15}
-          className="ml-auto mt-0.5 shrink-0 text-ink-4 transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+          className="ml-auto shrink-0 text-ink-4 transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
         />
       </div>
-      <span className="mono truncate text-[12px] text-accent/90 transition-colors group-hover:text-accent">
+      <span className="mono truncate text-[12px] text-ink-4 transition-colors group-hover:text-accent">
         {site.host}
       </span>
-      <p className="mt-0.5 flex-1 text-[13px] leading-relaxed text-ink-3">{site.description}</p>
     </a>
   );
 }
@@ -69,18 +68,14 @@ export default function OfficialNavPage() {
     <div className="pb-10">
       <FeedTopBar active="nav" title="官网导航" sourceOptions={sourceOptions} sourceTargetPath="/" />
 
-      <div className="space-y-6">
+      <div className="space-y-7 pt-1">
         {OFFICIAL_NAV_GROUPS.map((section) => {
           const sites = OFFICIAL_NAV_SITES.filter((s) => s.group === section.key);
           return (
             <section key={section.key} aria-labelledby={`official-nav-${section.key}`}>
-              <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <h2 id={`official-nav-${section.key}`} className="text-[15.5px] font-bold text-accent">
-                  {section.name}
-                </h2>
-                <span className="num text-[12px] text-ink-4">{sites.length}</span>
-                <p className="text-[12.5px] text-ink-4">{section.blurb}</p>
-              </div>
+              <h2 id={`official-nav-${section.key}`} className="mb-3 text-[20px] font-bold leading-snug tracking-[-0.015em] text-accent">
+                {section.name}
+              </h2>
               <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {sites.map((site) => (
                   <li key={site.url}>
