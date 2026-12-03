@@ -17,6 +17,7 @@ export default [
   route("handbook/article/:id", "routes/handbook.article.$id.tsx"),
   route("handbook/:slug", "routes/handbook.$slug.tsx"),
   route("all", "routes/all.tsx"),
+  route("nav", "routes/nav.tsx"),
   route("all/search-busy", "routes/search-busy.tsx", { id: "all-search-busy" }),
   route("search-busy", "routes/search-busy.tsx", { id: "search-busy" }),
   route("items/:id", "routes/item.tsx"),

@@ -430,6 +430,41 @@ test("browser caching preserves noindex and private sign-in responses", async ()
   await login.text();
 });
 
+test("official nav switches inside 信息广场 with standalone topbar button and confirmed SEU links", async () => {
+  const homeRes = await fetch(`${origin}/`);
+  assert.equal(homeRes.status, 200);
+  const homeDoc = parseHTML(await homeRes.text()).document;
+  const navLinksOnHome = [...homeDoc.querySelectorAll('header a[href="/nav"]')];
+  assert.ok(navLinksOnHome.length >= 1, "FeedTopBar renders standalone 官网导航 button");
+  assert.ok(navLinksOnHome.every((a) => a.textContent?.includes("官网导航")));
+
+  const res = await fetch(`${origin}/nav`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Cache-Control"), "public, max-age=300, s-maxage=300, must-revalidate");
+  const html = await res.text();
+  const { document } = parseHTML(html);
+  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
+  assert.equal(document.querySelector('nav[aria-label="底部导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
+  assert.ok(document.querySelector('header a[href="/nav"][aria-current="page"]'), "官网导航 button shows active state on /nav");
+  assert.equal(document.querySelector('nav[aria-label="筛选"] a[aria-current="page"]'), null, "CategoryTabs has no active tab on /nav");
+
+  for (const script of document.querySelectorAll("script")) script.remove();
+  const visibleText = document.body.textContent ?? "";
+  for (const label of ["精选常用", "学业发展", "工具资源", "研究生专区", "其他", "需校园网/VPN", "仅校外可用"]) {
+    assert.ok(visibleText.includes(label), `expected ${label} on /nav`);
+  }
+  const siteHrefs = [...document.querySelectorAll('main a[target="_blank"]')].map((a) => a.getAttribute("href"));
+  for (const expected of ["https://i.seu.edu.cn/", "https://software.seu.edu.cn/", "https://cxcy.seu.edu.cn/", "https://srtp.seu.edu.cn/", "https://cvs.seu.edu.cn/", "https://vpn.seu.edu.cn/", "https://seugs.seu.edu.cn/", "https://yzb.seu.edu.cn/", "https://chatseu.seu.edu.cn/chat", "https://aiuconsole.seu.edu.cn/#/", "https://aicloud.seu.edu.cn/"]) {
+    assert.ok(siteHrefs.includes(expected), `expected ${expected} on /nav`);
+  }
+  const featuredOrder = ["https://www.seu.edu.cn/", "https://jwc.seu.edu.cn/", "https://xsc.seu.edu.cn/", "https://i.seu.edu.cn/", "https://ehall.seu.edu.cn/", "https://cvs.seu.edu.cn/"];
+  for (let i = 1; i < featuredOrder.length; i++) {
+    assert.ok(siteHrefs.indexOf(featuredOrder[i - 1]!) < siteHrefs.indexOf(featuredOrder[i]!), `expected ${featuredOrder[i - 1]} before ${featuredOrder[i]}`);
+  }
+  assert.doesNotMatch(visibleText, /星火科研助手|my\.seu\.edu\.cn/);
+  assert.ok(!siteHrefs.some((href) => href?.includes("my.seu.edu.cn")));
+});
+
 test("a visitor cannot name its own address to the api without a trusted proxy in front", async () => {
   const res = await fetch(`${origin}/api/site/echo-client`, { headers: { "X-Forwarded-For": "6.6.6.6", "X-Real-IP": "6.6.6.6" } });
   assert.deepEqual(await res.json(), { forwarded: "127.0.0.1", real: "127.0.0.1" });
