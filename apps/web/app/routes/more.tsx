@@ -43,7 +43,7 @@ const GROUPS: Array<{ title: string; rows: Row[] }> = [
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card overflow-hidden">
+    <section data-reveal="" className="card overflow-hidden">
       <h2 className="px-4 pb-1 pt-3 text-[13px] font-medium leading-normal text-ink-4">{title}</h2>
       <ul className="divide-y divide-line-soft">{children}</ul>
     </section>
@@ -56,7 +56,7 @@ export default function MorePage() {
       <header className="editorial-masthead mb-5 pt-5 lg:pt-1">
         <h1 className="browse-title">更多</h1>
       </header>
-      <div className="grid items-start gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+      <div data-reveal-group="" className="grid items-start gap-4 sm:grid-cols-2 2xl:grid-cols-3">
         {GROUPS.map((g) => (
           <Group key={g.title} title={g.title}>
             {g.rows.map((r) => (

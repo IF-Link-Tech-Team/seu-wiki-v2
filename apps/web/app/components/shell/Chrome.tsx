@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconArrowUp } from "../icons";
+import { smoothScrollTo } from "../../lib/smooth-scroll";
 
 /** A thin accent line while a navigation is in flight (shown only if it takes a moment). */
 export function NavigationProgress({ active }: { active: boolean }) {
@@ -29,25 +30,29 @@ export function NavigationProgress({ active }: { active: boolean }) {
   );
 }
 
-/** Round "back to top" button once the reader has scrolled a screen or so. */
+/** 滚动超过一屏后在右下角 24px 处淡入 48px 圆形回顶按钮，悬停轻浮，点击 500ms 平滑滚回顶部。 */
 export function BackToTop() {
   const [shown, setShown] = useState(false);
   useEffect(() => {
-    const onScroll = () => setShown(window.scrollY > window.innerHeight * 1.2);
+    const onScroll = () => setShown(window.scrollY > window.innerHeight);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
   return (
     <button
       type="button"
       aria-label="回到顶部"
-      onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-      className={`glass-dock fixed bottom-[calc(82px+env(safe-area-inset-bottom))] right-4 z-30 flex size-11 items-center justify-center rounded-full text-accent transition-all duration-200 hover:bg-accent hover:text-accent-contrast lg:bottom-6 lg:right-6 ${
+      onClick={() => smoothScrollTo(0, 500)}
+      className={`glass-dock fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-6 z-30 flex size-12 items-center justify-center rounded-full text-accent transition-[opacity,transform,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:bg-accent hover:text-accent-contrast lg:bottom-6 lg:right-6 ${
         shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
     >
-      <IconArrowUp size={18} />
+      <IconArrowUp size={20} />
     </button>
   );
 }

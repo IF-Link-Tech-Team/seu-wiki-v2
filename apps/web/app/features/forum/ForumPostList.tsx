@@ -51,9 +51,9 @@ export function ForumPostCard({ post, forumBase }: { post: ForumPostListItem; fo
 
 export function ForumPostList({ posts, forumBase }: { posts: ForumPostListItem[]; forumBase: string }) {
   return (
-    <ul className="space-y-2.5">
+    <ul data-reveal-group="" className="space-y-2.5">
       {posts.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} data-reveal="">
           <ForumPostCard post={p} forumBase={forumBase} />
         </li>
       ))}

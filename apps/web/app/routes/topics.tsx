@@ -55,11 +55,11 @@ export default function TopicsPage() {
             </h2>
             <p className="text-[13px] leading-normal text-ink-4">{g.blurb}</p>
           </div>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <ul data-reveal-group="" className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {topics
               .filter((t) => t.group === g.key)
               .map((t) => (
-                <li key={t.slug}>
+                <li key={t.slug} data-reveal="">
                   <Link
                     to={`/topics/${t.slug}`}
                     prefetch="intent"
