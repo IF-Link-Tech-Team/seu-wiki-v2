@@ -170,13 +170,26 @@ const api = createServer((req, res) => {
     const cards = feedFixture ? [{ key: "sample", anchorAt: at, item, group }]
       : scheduleFixture ? [
         {
+          key: "pair", anchorAt: at, group: null,
+          item: {
+            ...item, id: "pair", title: "双场活动测试",
+            activitySchedule: {
+              activities: [
+                { name: "双场第一场", activityStart: { text: "11月24日14:00", value: "2026-11-24T14:00+08:00", precision: "minute" } },
+                { name: "双场第二场", activityStart: { text: "11月24日19:00", value: "2026-11-24T19:00+08:00", precision: "minute" } },
+              ],
+            },
+          },
+        },
+        {
           key: "multi", anchorAt: at, group: null,
           item: {
             ...item, id: "multi", title: "多场活动测试",
             activitySchedule: {
               activities: [
                 { name: "首场活动名称", registrationEnd: { text: "11月25日", value: "2026-11-25", precision: "day" }, activityStart: { text: "11月26日19:00", value: "2026-11-26T19:00+08:00", precision: "minute" } },
-                { name: "第二场隐藏名称", activityStart: { text: "11月27日19:00", value: "2026-11-27T19:00+08:00", precision: "minute" } },
+                { name: "第二场可见名称", activityStart: { text: "11月27日19:00", value: "2026-11-27T19:00+08:00", precision: "minute" } },
+                { name: "第三场隐藏名称", activityStart: { text: "11月28日19:00", value: "2026-11-28T19:00+08:00", precision: "minute" } },
               ],
             },
           },
@@ -293,22 +306,34 @@ test("home renders titles and developments without the hot strip, card summaries
   }
 });
 
-test("home activity schedule shows one session by default, orders event before registration, hides pending notices and keeps cancelled", async () => {
+test("home activity schedule shows up to two sessions directly, collapses three or more, orders event before registration, hides pending notices and keeps cancelled", async () => {
   scheduleFixture = true;
   try {
     const response = await fetch(`${origin}/`);
     assert.equal(response.status, 200);
-    const html = await response.text();
-    const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
-    assert.match(visible, /首场活动名称/);
-    assert.doesNotMatch(visible, /第二场隐藏名称/);
-    assert.match(visible, /展开其余 1 场/);
-    assert.match(visible, /paper-note-green/);
-    assert.match(visible, /paper-note-amber/);
-    assert.ok(visible.indexOf("paper-note-green") < visible.indexOf("paper-note-amber"), "活动块排在报名块前面");
-    assert.doesNotMatch(visible, /时间待核实/);
-    assert.match(visible, /paper-note-cancelled/);
-    assert.match(visible, /活动已取消/);
+    const { document } = parseHTML(await response.text());
+    for (const script of document.querySelectorAll("script")) script.remove();
+    const pairCard = document.querySelector('[data-item-id="pair"]');
+    assert.ok(pairCard, "renders two-session card");
+    assert.match(pairCard.textContent ?? "", /双场第一场/);
+    assert.match(pairCard.textContent ?? "", /双场第二场/);
+    assert.doesNotMatch(pairCard.textContent ?? "", /展开其余/);
+
+    const multiCard = document.querySelector('[data-item-id="multi"]');
+    assert.ok(multiCard, "renders three-session card");
+    assert.match(multiCard.textContent ?? "", /首场活动名称/);
+    assert.match(multiCard.textContent ?? "", /第二场可见名称/);
+    assert.doesNotMatch(multiCard.textContent ?? "", /第三场隐藏名称/);
+    assert.match(multiCard.textContent ?? "", /展开其余 1 场/);
+    const pills = [...multiCard.querySelectorAll(".paper-note")].map((el) => el.className);
+    assert.ok(pills.some((c) => c.includes("paper-note-green")));
+    assert.ok(pills.some((c) => c.includes("paper-note-amber")));
+    assert.ok(pills.findIndex((c) => c.includes("paper-note-green")) < pills.findIndex((c) => c.includes("paper-note-amber")), "活动块排在报名块前面");
+
+    const visibleText = document.body.textContent ?? "";
+    assert.doesNotMatch(visibleText, /时间待核实/);
+    assert.ok(document.querySelector(".paper-note-cancelled"));
+    assert.match(visibleText, /活动已取消/);
   } finally {
     scheduleFixture = false;
   }
