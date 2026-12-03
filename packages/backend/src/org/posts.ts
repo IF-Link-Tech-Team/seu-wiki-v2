@@ -126,8 +126,12 @@ export async function getMyPost(org: OrgPrincipal, id: number) {
   return postView(await ownPost(org, id));
 }
 
+export async function assertOrgVerified(orgId: number): Promise<void> {
+  if (!(await verified(orgId))) throw new OrgError(403, "组织还未通过平台核验，暂不能操作");
+}
+
 export async function createPost(org: OrgPrincipal, input: Record<string, unknown>) {
-  if (!(await verified(org.orgId))) throw new OrgError(403, "组织还未通过平台核验，暂不能投稿");
+  await assertOrgVerified(org.orgId);
   const p = cleanPostInput(input);
   if (p.posterKey) await requirePoster(p.posterKey);
   const [row] = await sql<{ id: number }[]>`
@@ -142,6 +146,7 @@ export async function createPost(org: OrgPrincipal, input: Record<string, unknow
 
 /** 待审核的投稿可以直接改；已发布的只能提交变更申请（更新原条目，不重新发布）。 */
 export async function updatePost(org: OrgPrincipal, id: number, input: Record<string, unknown>) {
+  await assertOrgVerified(org.orgId);
   const post = await ownPost(org, id);
   if (post.status !== "pending") throw new OrgError(409, "已提交审核结论的投稿不能直接改，请用变更申请");
   const p = cleanPostInput(input);
@@ -153,14 +158,17 @@ export async function updatePost(org: OrgPrincipal, id: number, input: Record<st
 }
 
 export async function requestChange(org: OrgPrincipal, id: number, input: Record<string, unknown>) {
+  await assertOrgVerified(org.orgId);
   const post = await ownPost(org, id);
   if (post.status !== "published") throw new OrgError(409, "只有已发布的投稿需要变更申请");
   if (post.pending_change) throw new OrgError(409, "已有一条待审核的变更申请");
   const type = input.type;
   if (type !== "update" && type !== "reschedule" && type !== "cancel") throw new OrgError(400, "未知的变更类型");
+  const patch = type === "cancel" ? null : cleanPostInput({ ...postToInput(post), ...(input.patch as Record<string, unknown> ?? {}) });
+  if (patch?.posterKey) await requirePoster(patch.posterKey);
   const change = {
     type,
-    ...(type === "cancel" ? {} : { patch: cleanPostInput({ ...postToInput(post), ...(input.patch as Record<string, unknown> ?? {}) }) }),
+    ...(patch ? { patch } : {}),
     reason: text(input.reason, 300),
     requestedAt: new Date().toISOString(),
   };
@@ -170,6 +178,7 @@ export async function requestChange(org: OrgPrincipal, id: number, input: Record
 }
 
 export async function retractChange(org: OrgPrincipal, id: number) {
+  await assertOrgVerified(org.orgId);
   const post = await ownPost(org, id);
   if (!post.pending_change) throw new OrgError(409, "没有待审核的变更申请");
   await sql`UPDATE org_posts SET pending_change = NULL, updated_at = now() WHERE id = ${id}`;
@@ -193,7 +202,8 @@ async function verified(orgId: number): Promise<boolean> {
 const MAX_POSTER_BYTES = 5 * 1024 * 1024;
 
 /** 海报：PNG/JPEG/WebP，≤ 5MB；内容哈希命名，公开地址永久缓存。 */
-export async function uploadPoster(data: Buffer): Promise<{ key: string; url: string }> {
+export async function uploadPoster(data: Buffer, orgId?: number): Promise<{ key: string; url: string }> {
+  if (orgId !== undefined) await assertOrgVerified(orgId);
   if (data.length > MAX_POSTER_BYTES) throw new OrgError(400, "海报最大 5MB");
   if (!["image/png", "image/jpeg", "image/webp"].includes(await rasterImageType(data) ?? "")) throw new OrgError(400, "需要 PNG、JPG 或 WebP 图片");
   const meta = await sharp(data).metadata().catch(() => null);

@@ -4,9 +4,12 @@
 import { createHmac } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { config, credential } from "../config.ts";
 import { sql } from "../db.ts";
 import { sha256 } from "../lib/ids.ts";
+import { safePageUrl } from "../lib/url.ts";
+import { rasterImageType } from "../media/raster.ts";
 import { feishuInternalEnabled, forwardFeedbackToFeishu } from "../notify/feishu.ts";
 
 export class FeedbackRejected extends Error {
@@ -52,7 +55,16 @@ export async function submitFeedback(input: FeedbackInput): Promise<{ id: number
   if (content.length > 5000) throw new FeedbackRejected(400, "invalid_request", "反馈内容最多 5000 字。");
   const email = input.email?.trim() || null;
   if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new FeedbackRejected(400, "invalid_request", "邮箱格式不正确。");
-  const pageUrl = input.pageUrl?.trim().slice(0, 500) || null;
+  const rawPageUrl = input.pageUrl?.trim() || null;
+  const pageUrl = rawPageUrl ? safePageUrl(rawPageUrl) : null;
+  if (rawPageUrl && !pageUrl) throw new FeedbackRejected(400, "invalid_request", "页面链接格式不正确。");
+  const ALLOWED_SCREENSHOT_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+  if (input.screenshot) {
+    if (!ALLOWED_SCREENSHOT_MIMES.has(input.screenshot.mime)) throw new FeedbackRejected(400, "invalid_request", "截图需要是 PNG、JPG、WebP 或 GIF。");
+    if (input.screenshot.data.length > 8 * 1024 * 1024) throw new FeedbackRejected(400, "invalid_request", "截图最大 8MB。");
+    const detected = await rasterImageType(input.screenshot.data);
+    if (!detected || !ALLOWED_SCREENSHOT_MIMES.has(detected)) throw new FeedbackRejected(400, "invalid_request", "截图文件格式无效，请上传 PNG、JPG、WebP 或 GIF 图片。");
+  }
   const source = feedbackSourceHash(input.ip, input.userAgent);
   const [banned] = await sql`SELECT 1 FROM feedback_bans WHERE source_hash = ${source}`;
   if (banned) throw new FeedbackRejected(403, "forbidden", "暂时无法提交反馈。");
@@ -60,10 +72,12 @@ export async function submitFeedback(input: FeedbackInput): Promise<{ id: number
 
   let screenshotKey: string | null = null;
   if (input.screenshot) {
-    if (!/^image\/(png|jpeg|webp|gif)$/.test(input.screenshot.mime)) throw new FeedbackRejected(400, "invalid_request", "截图需要是 PNG、JPG、WebP 或 GIF。");
-    if (input.screenshot.data.length > 8 * 1024 * 1024) throw new FeedbackRejected(400, "invalid_request", "截图最大 8MB。");
+    const meta = await sharp(input.screenshot.data).metadata().catch(() => null);
+    if (!meta || !["png", "jpeg", "webp", "gif"].includes(meta.format ?? "")) {
+      throw new FeedbackRejected(400, "invalid_request", "截图文件无法解析，请重新上传 PNG、JPG、WebP 或 GIF 图片。");
+    }
     // Stored locally only until it is forwarded (notify/feishu.ts); the database keeps only an identifier.
-    const name = `${sha256(input.screenshot.data).slice(0, 24)}.${input.screenshot.mime.split("/")[1]}`;
+    const name = `${sha256(input.screenshot.data).slice(0, 24)}.${meta.format}`;
     const dir = path.join(config.dataDir, "feedback-screenshots");
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, name), input.screenshot.data);

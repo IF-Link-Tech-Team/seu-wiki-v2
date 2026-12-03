@@ -3,6 +3,33 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 
 const TRACKING_PARAMS = /^(utm_[a-z]+|spm|from|ref|ref_src|ref_url|source|share_source|share_token|fbclid|gclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|scene|chksm|sessionid|srcid|clicktime|enterid|mkt_tok)$/i;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+/** Only base64-encoded raster images are permitted as inline data: URLs (never SVG or unencoded payloads). */
+export function isSafeDataImageUrl(input: string | null | undefined): boolean {
+  return typeof input === "string" && SAFE_DATA_IMAGE_RE.test(input.trim());
+}
+
+/** Returns a parsed http(s) URL string, or null for any other scheme (javascript:, data:, file:, etc.). */
+export function safeHttpUrl(input: string | null | undefined, base?: string): string | null {
+  const trimmed = input?.trim();
+  if (!trimmed) return null;
+  try {
+    const u = base ? new URL(trimmed, base) : new URL(trimmed);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Accepts either a same-site relative path (/...) or an http(s) URL; rejects dangerous schemes and // or /\ bypasses. */
+export function safePageUrl(input: string | null | undefined, maxLength = 500): string | null {
+  const trimmed = input?.trim();
+  if (!trimmed || trimmed.length > maxLength || /[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  if (trimmed.startsWith("/")) return /^\/(?![/\\])/.test(trimmed) ? trimmed : null;
+  const http = safeHttpUrl(trimmed);
+  return http && http.length <= maxLength ? http : null;
+}
 
 /** Canonical form used for identity: lower-case host, no fragment, no tracking params, no trailing slash. */
 export function normalizeUrl(input: string): string | null {

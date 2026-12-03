@@ -46,6 +46,16 @@ export class RevocationUnavailable extends Error {}
 // 撤销目录的 60s 短缓存；键是 sub+sid+iat 三元组。
 const revocationCache = new Map<string, { at: number; revoked: boolean }>();
 
+/** 收到 back-channel logout 时立即驱逐本地撤销缓存，避免 60s 窗口内仍信任已注销会话。 */
+export function evictRevocationCache(target: { sub?: string; sid?: string }): void {
+  for (const key of revocationCache.keys()) {
+    const [sub, sid] = key.split("|");
+    if ((target.sub && sub === target.sub) || (target.sid && sid === target.sid)) {
+      revocationCache.delete(key);
+    }
+  }
+}
+
 /** 会话是否已被中心撤销。接口不可用时报错（调用方 fail closed）。 */
 export async function isRevoked(cfg: MemberAuthConfig, s: { sub: string; sid: string | null; iat: number | null }): Promise<boolean> {
   const key = `${s.sub}|${s.sid ?? ""}|${s.iat ?? ""}`;

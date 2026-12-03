@@ -80,7 +80,17 @@ export async function runBackup(now = new Date()) {
   await mkdir(dir, { recursive: true });
   const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, "");
   const dump = path.join(dir, `aihot-${stamp}.dump`);
-  await run("pg_dump", ["--format=custom", "--compress=6", "--no-owner", "--file", dump, config.databaseUrl], { maxBuffer: 16 * 1024 * 1024 });
+  const dbUrl = new URL(config.databaseUrl);
+  const pgEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    PGHOST: dbUrl.hostname,
+    ...(dbUrl.port ? { PGPORT: dbUrl.port } : {}),
+    ...(dbUrl.username ? { PGUSER: decodeURIComponent(dbUrl.username) } : {}),
+    ...(dbUrl.password ? { PGPASSWORD: decodeURIComponent(dbUrl.password) } : {}),
+    PGDATABASE: decodeURIComponent(dbUrl.pathname.replace(/^\//, "")),
+    ...(dbUrl.searchParams.get("sslmode") ? { PGSSLMODE: dbUrl.searchParams.get("sslmode")! } : {}),
+  };
+  await run("pg_dump", ["--format=custom", "--compress=6", "--no-owner", "--file", dump], { maxBuffer: 16 * 1024 * 1024, env: pgEnv });
   // Verify before shipping: the archive must list cleanly.
   await run("pg_restore", ["--list", dump], { maxBuffer: 64 * 1024 * 1024 });
   const files = path.join(dir, `aihot-files-${stamp}.tar.gz`);

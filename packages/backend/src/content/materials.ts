@@ -2,7 +2,7 @@
 // It owns identity, revisions and the timeline rule, so no entrance can bypass them.
 import { sql, type Db } from "../db.ts";
 import { newArticleId, sha256, stableJson } from "../lib/ids.ts";
-import { identityKeyForUrl } from "../lib/url.ts";
+import { identityKeyForUrl, safeHttpUrl } from "../lib/url.ts";
 import { collapseWhitespace } from "../lib/text.ts";
 import { upsertArticleFingerprint } from "./fingerprint.ts";
 import type { PublishedAtPrecision } from "@aihot/contracts/time";
@@ -135,6 +135,7 @@ export async function upsertMaterial(m: MaterialInput, db: Db = sql): Promise<Ma
 }
 
 async function upsertIn(db: Db, m: MaterialInput): Promise<MaterialResult> {
+  if (!safeHttpUrl(m.url)) throw new Error("Material URL must use http or https");
   const identityKey = identityKeyFor(m);
   const discoveredAt = m.discoveredAt ?? new Date();
   const title = collapseWhitespace(m.title).slice(0, 1000) || m.url;
