@@ -24,12 +24,19 @@ export async function buildApp(): Promise<FastifyInstance> {
     disableRequestLogging: true,
     trustProxy: true,
     genReqId: () => randomUUID(),
-    bodyLimit: 10 * 1024 * 1024,
+    bodyLimit: 1 * 1024 * 1024,
     routerOptions: { ignoreTrailingSlash: false, maxParamLength: 300 },
   });
 
   app.addHook("onRequest", async (req) => {
     req.requestId = req.id;
+  });
+
+  app.addHook("onSend", async (_req, reply, payload) => {
+    if (!reply.hasHeader("X-Content-Type-Options")) reply.header("X-Content-Type-Options", "nosniff");
+    if (!reply.hasHeader("X-Frame-Options")) reply.header("X-Frame-Options", "DENY");
+    if (!reply.hasHeader("Referrer-Policy")) reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    return payload;
   });
 
   app.addHook("onResponse", async (req, reply) => {

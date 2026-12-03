@@ -107,7 +107,9 @@ export async function extractFromUrl(url: string, opts: { allowJina: boolean; su
       const text = await extractPdfText(new Uint8Array(res.body.buffer, res.body.byteOffset, res.body.byteLength));
       if (text) return { html: pdfTextToHtml(text), text, images: [], via: "pdf" };
     }
-  } catch {
+  } catch (error) {
+    // Never forward SSRF-blocked internal URLs to third-party Jina Reader.
+    if (error instanceof Error && /^Blocked\b/i.test(error.message)) return null;
     // fall through to Jina
   }
   if (!opts.allowJina) return null;

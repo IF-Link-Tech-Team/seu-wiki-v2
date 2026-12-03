@@ -15,17 +15,35 @@ interface GuideArticle {
 const articles = JSON.parse(readFileSync(new URL("./guide-2.json", import.meta.url), "utf8")) as GuideArticle[];
 const imageSizes = JSON.parse(readFileSync(new URL("./guide-2-images.json", import.meta.url), "utf8")) as Record<string, { width: number; height: number }>;
 
-export function guide2Index() {
-  return articles.map(({ title, web_path, slug, path: originalPath }) => ({
+type GuideIndexItem = { title: string; slug: string; groups: string[] };
+type GuideFullItem = { title: string; slug: string; html: string };
+type GuideArticleDetail = {
+  title: string;
+  slug: string;
+  html: string;
+  sourcePath: string;
+  previous: { title: string; slug: string } | null;
+  next: { title: string; slug: string } | null;
+};
+
+let cachedIndex: GuideIndexItem[] | null = null;
+let cachedFull: GuideFullItem[] | null = null;
+const cachedArticles = new Map<string, GuideArticleDetail | null>();
+
+export function guide2Index(): GuideIndexItem[] {
+  if (cachedIndex) return cachedIndex;
+  cachedIndex = articles.map(({ title, web_path, slug, path: originalPath }) => ({
     title,
     slug,
     // 上游索引的 path 省略了篇名，文件路径保留该层。
     groups: web_path.includes("/") ? [web_path.split("/")[0]!, ...originalPath.slice(0, -1)] : [],
   }));
+  return cachedIndex;
 }
 
-export function guide2Full() {
-  return articles.map(({ slug }) => {
+export function guide2Full(): GuideFullItem[] {
+  if (cachedFull) return cachedFull;
+  cachedFull = articles.map(({ slug }) => {
     const { title, html } = guide2Article(slug)!;
     const $ = cheerio.load(html, null, false);
     $("[id]").each((_, element) => { $(element).attr("id", `guide-${slug}-${$(element).attr("id")}`); });
@@ -40,9 +58,11 @@ export function guide2Full() {
     });
     return { title, slug, html: $.html() };
   });
+  return cachedFull;
 }
 
-export function guide2Article(slug: string) {
+export function guide2Article(slug: string): GuideArticleDetail | null {
+  if (cachedArticles.has(slug)) return cachedArticles.get(slug)!;
   const position = articles.findIndex((article) => article.slug === slug);
   if (position < 0) return null;
   const article = articles[position]!;
@@ -77,5 +97,7 @@ export function guide2Article(slug: string) {
   });
   const html = $.html();
   const summary = (item: GuideArticle | undefined) => item ? { title: item.title, slug: item.slug } : null;
-  return { title: article.title, slug, html, sourcePath: article.web_path, previous: summary(articles[position - 1]), next: summary(articles[position + 1]) };
+  const detail: GuideArticleDetail = { title: article.title, slug, html, sourcePath: article.web_path, previous: summary(articles[position - 1]), next: summary(articles[position + 1]) };
+  cachedArticles.set(slug, detail);
+  return detail;
 }

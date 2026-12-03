@@ -3,7 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import { guardedFetch } from "../lib/http-fetch.ts";
 import { collapseWhitespace, stripTags } from "../lib/text.ts";
 import { sanitizeBody } from "../content/sanitize.ts";
-import { identityKeyForUrl } from "../lib/url.ts";
+import { identityKeyForUrl, safeHttpUrl } from "../lib/url.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { FetchError, type Candidate, type SourceRow } from "./types.ts";
 
@@ -121,10 +121,10 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
   const headers: Record<string, string> = { accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8" };
   if (previous?.etag) headers["if-none-match"] = previous.etag;
   if (previous?.lastModified) headers["if-modified-since"] = previous.lastModified;
-  let res = await guardedFetch(url, { headers, timeoutMs: 25_000 });
+  let res = await guardedFetch(url, { headers, timeoutMs: 25_000, allowPrivateFeedHost: true });
   // A redirect may have changed destinations, whose ETag namespace is unrelated to the old one.
   if (res.status === 304 && previous && res.url !== previous.responseUrl) {
-    res = await guardedFetch(url, { headers: { accept: headers.accept! }, timeoutMs: 25_000 });
+    res = await guardedFetch(url, { headers: { accept: headers.accept! }, timeoutMs: 25_000, allowPrivateFeedHost: true });
   }
   const validator: RssValidator = {
     configHash, responseUrl: res.url,
@@ -151,7 +151,7 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
   if (channel) {
     const items = arr(doc.rss?.channel?.item ?? doc["rdf:RDF"]?.item);
     for (const it of items) {
-      const link = text(it.link) || text(it.guid);
+      const link = safeHttpUrl(text(it.link) || text(it.guid), url);
       const title = collapseWhitespace(stripTags(text(it.title)));
       if (!link || !title) continue;
       const contentEncoded = text(it["content:encoded"]);
@@ -159,8 +159,9 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
       const bodyHtmlRaw = contentEncoded || (summaryIsBody ? description : "");
       const bodyHtml = bodyHtmlRaw ? sanitizeBody(bodyHtmlRaw, link) : null;
       const enclosure = arr(it.enclosure as Record<string, string> | Array<Record<string, string>>).find((e) => /^image\//.test(e?.["@type"] ?? ""));
+      const enclosureUrl = enclosure ? safeHttpUrl(enclosure["@url"], link) : null;
       const media = [
-        ...(enclosure ? [{ kind: "image" as const, url: enclosure["@url"]! }] : []),
+        ...(enclosureUrl ? [{ kind: "image" as const, url: enclosureUrl }] : []),
         ...(bodyHtmlRaw ? imagesFrom(bodyHtmlRaw, link) : []),
       ];
       const published = parseDate(text(it.pubDate) || text(it["dc:date"]) || text(it.published));
@@ -185,11 +186,11 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
     for (const e of arr(feed.entry)) {
       const link = atomLink(e.link);
       const title = collapseWhitespace(stripTags(text(e.title)));
-      if (!link || !title) continue;
+      const entryUrl = safeHttpUrl(link, url);
+      if (!entryUrl || !title) continue;
       const content = text(e.content);
       const summary = text(e.summary);
-      const bodyHtml = content ? sanitizeBody(content, link) : null;
-      const entryUrl = new URL(link, url).toString();
+      const bodyHtml = content ? sanitizeBody(content, entryUrl) : null;
       const published = parseDate(text(e.published) || text(e.updated));
       const updated = parseDate(text(e.updated));
       out.push({
@@ -201,7 +202,7 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
         publishedAtPrecision: published?.precision ?? "unknown",
         sourceUpdatedAt: updated?.date ?? null,
         ...feedText(bodyHtml, summary, source),
-        media: content ? imagesFrom(content, link) : [],
+        media: content ? imagesFrom(content, entryUrl) : [],
         categories: arr(e.category).map((c: any) => c?.["@term"] ?? text(c)).filter(Boolean),
         raw: { id: text(e.id) || null },
       });

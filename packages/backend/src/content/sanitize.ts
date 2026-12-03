@@ -2,6 +2,7 @@
 // External HTML is never executed; images keep their original src and are signed at read time.
 import * as cheerio from "cheerio";
 import sanitizeHtml from "sanitize-html";
+import { isSafeDataImageUrl } from "../lib/url.ts";
 
 const ALLOWED_TAGS = [
   "p", "br", "hr", "h2", "h3", "h4", "h5", "ul", "ol", "li", "blockquote", "pre", "code", "table", "thead", "tbody",
@@ -69,7 +70,9 @@ export function sanitizeBody(html: string, baseUrl?: string): string {
       }),
       img: (tagName, attribs) => {
         const src = unwrapProxyUrl(attribs["data-src"] || attribs["data-original"] || attribs.src || "");
-        return { tagName, attribs: { ...attribs, src: resolveUrl(src, baseUrl) } };
+        const resolved = resolveUrl(src, baseUrl);
+        const safeSrc = /^data:/i.test(resolved) && !isSafeDataImageUrl(resolved) ? "" : resolved;
+        return { tagName, attribs: { ...attribs, src: safeSrc } };
       },
       video: (tagName, attribs) => ({
         tagName,

@@ -74,6 +74,7 @@ export async function searchTweets(query: string, opts: { purpose: string; subje
         // Deeper pages of a search over two dozen accounts can take well over 20 seconds.
         timeoutMs: 60_000,
         maxBytes: 12 * 1024 * 1024,
+        maxRedirects: 0,
         route: "direct",
       });
       const text = res.text();
@@ -128,6 +129,7 @@ export async function getArticle(tweetId: string, opts: { purpose: string; subje
         headers: { authorization: `Bearer ${key}`, accept: "application/json" },
         timeoutMs: 30_000,
         maxBytes: 4 * 1024 * 1024,
+        maxRedirects: 0,
         route: "direct",
       });
       const text = res.text();
@@ -156,6 +158,7 @@ export async function getTweet(id: string, opts: { purpose: string; subject: str
         headers: { authorization: `Bearer ${key}`, accept: "application/json" },
         timeoutMs: 30_000,
         maxBytes: 4 * 1024 * 1024,
+        maxRedirects: 0,
         route: "direct",
       });
       const text = res.text();

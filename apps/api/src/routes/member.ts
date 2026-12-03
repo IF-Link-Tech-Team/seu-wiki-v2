@@ -7,12 +7,16 @@ import {
   parseAuthReturnCookieValue, requestOriginMatches, serializeAuthReturnCookieValue,
 } from "iflink-community-auth";
 import { cookie, createAdminSessionForIdentity, endSession, parseCookies, SESSION_COOKIE as ADMIN_SESSION_COOKIE, SESSION_DAYS as ADMIN_SESSION_DAYS } from "@aihot/backend/admin/auth";
-import { forwardRevocation, resolveAccountsUuid } from "@aihot/backend/member/accounts";
+import { sql } from "@aihot/backend/db";
+import { evictRevocationCache, forwardRevocation, resolveAccountsUuid } from "@aihot/backend/member/accounts";
 import { createMemberSession, endMemberSession, MEMBER_SESSION_COOKIE, MEMBER_SESSION_DAYS, memberPrincipal, updateMemberProfile, upsertMember } from "@aihot/backend/member/auth";
 import { memberAuthConfig, type MemberAuthConfig } from "@aihot/backend/member/config";
 import { deleteSubscriptionProfile, parseSubscriptionProfile, readSubscriptionProfile, saveSubscriptionProfile, SubscriptionProfileConflict, subscriptionExperimentEnabled } from "@aihot/backend/member/subscription-profile";
-import { beginSignIn, completeSignIn, consumePendingIdentity, OIDC_PENDING_COOKIE, OIDC_PENDING_MAX_AGE, OIDC_STATE_COOKIE, OIDC_STATE_MAX_AGE, OidcError, readPendingIdentity, verifyLogoutToken } from "@aihot/backend/member/oidc";
+import { beginSignIn, completeSignIn, consumePendingIdentity, OIDC_PENDING_COOKIE, OIDC_PENDING_MAX_AGE, OIDC_STATE_COOKIE, OIDC_STATE_MAX_AGE, OidcError, readPendingIdentity, safeEqual, verifyLogoutToken } from "@aihot/backend/member/oidc";
+import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
+
+const backchannelLogoutLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
 
 /** 合同包按 Fetch 的 Request 写（headers.get）；Fastify 的 headers 是平面对象，适配一层。 */
 function originMatches(req: FastifyRequest, baseUrl: string): boolean {
@@ -63,7 +67,10 @@ export function registerMember(app: FastifyInstance) {
       ]);
       return reply.redirect(buildAccountsBootstrapCompleteUrl(cfg.accountsUrl, `${cfg.baseUrl}/api/logto/bootstrap-complete`), 302);
     } catch (error) {
-      if (error instanceof OidcError) return sendProblem(req, reply, { status: 400, code: "oidc_failed", detail: error.message, cacheControl: "no-store" });
+      if (error instanceof OidcError) {
+        reply.header("Set-Cookie", cookie(OIDC_STATE_COOKIE, "", 0, secure(cfg)));
+        return sendProblem(req, reply, { status: 400, code: "oidc_failed", detail: error.message, cacheControl: "no-store" });
+      }
       throw error;
     }
   });
@@ -118,12 +125,32 @@ export function registerMember(app: FastifyInstance) {
   // 有效 204，无效 400，无效通知不写本地库。
   app.post("/api/logto/backchannel-logout", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
+    const rate = backchannelLogoutLimiter.take(String(req.ip ?? ""));
+    if (!rate.allowed) return reply.code(429).header("Retry-After", String(rate.retryAfter)).send({ error: "rate_limited" });
     const cfg = memberAuthConfig();
     if (!cfg) return reply.code(400).send({ error: "member auth not configured" });
     const token = String((req.body as Record<string, unknown> | null)?.logout_token ?? "");
     try {
       const payload = await verifyLogoutToken(cfg, token);
       await forwardRevocation(cfg, payload);
+      evictRevocationCache(payload);
+      // 同步清理本地已签发会话，避免等待中心撤销缓存过期。
+      if (payload.sub && payload.sid) {
+        await Promise.all([
+          sql`DELETE FROM member_sessions WHERE sub = ${payload.sub} AND sid = ${payload.sid}`,
+          sql`DELETE FROM admin_sessions WHERE sub = ${payload.sub} AND sid = ${payload.sid}`,
+        ]);
+      } else if (payload.sub) {
+        await Promise.all([
+          sql`DELETE FROM member_sessions WHERE sub = ${payload.sub}`,
+          sql`DELETE FROM admin_sessions WHERE sub = ${payload.sub}`,
+        ]);
+      } else if (payload.sid) {
+        await Promise.all([
+          sql`DELETE FROM member_sessions WHERE sid = ${payload.sid}`,
+          sql`DELETE FROM admin_sessions WHERE sid = ${payload.sid}`,
+        ]);
+      }
       return reply.code(204).send();
     } catch (error) {
       if (error instanceof OidcError) return reply.code(400).send({ error: error.message });
@@ -132,11 +159,14 @@ export function registerMember(app: FastifyInstance) {
     }
   });
 
-  // 退出本站（只清本站会话；Logto 中心会话的退出由 Accounts 身份中心负责）。
+  // 退出本站（同时清会员会话和后台管理员会话；Logto 中心会话的退出由 Accounts 身份中心负责）。
   app.post("/api/logto/sign-out", async (req, reply) => {
-    await endMemberSession(req.headers.cookie);
+    await Promise.all([endMemberSession(req.headers.cookie), endSession(req.headers.cookie)]);
     const cfg = memberAuthConfig();
-    reply.header("Set-Cookie", cookie(MEMBER_SESSION_COOKIE, "", 0, cfg ? secure(cfg) : false)).header("Cache-Control", "no-store");
+    const isSecure = cfg ? secure(cfg) : false;
+    reply
+      .header("Set-Cookie", [cookie(MEMBER_SESSION_COOKIE, "", 0, isSecure), cookie(ADMIN_SESSION_COOKIE, "", 0, isSecure)])
+      .header("Cache-Control", "no-store");
     return reply.redirect("/", 303);
   });
 
@@ -162,7 +192,7 @@ export function registerMember(app: FastifyInstance) {
     if (!cfg) return unavailable(req, reply);
     const member = await memberPrincipal(req.headers.cookie);
     if (!member) return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
-    if (req.headers["x-csrf-token"] !== member.csrf) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
+    if (!safeEqual(String(req.headers["x-csrf-token"] ?? ""), member.csrf)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
     if (!originMatches(req, cfg.baseUrl)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Origin mismatch." });
     const b = (req.body ?? {}) as Record<string, unknown>;
     await updateMemberProfile(member.memberId, {
@@ -194,7 +224,7 @@ export function registerMember(app: FastifyInstance) {
     if (!cfg) return unavailable(req, reply);
     const member = await memberPrincipal(req.headers.cookie);
     if (!member) return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
-    if (req.headers["x-csrf-token"] !== member.csrf) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
+    if (!safeEqual(String(req.headers["x-csrf-token"] ?? ""), member.csrf)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
     if (!originMatches(req, cfg.baseUrl)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Origin mismatch." });
     const body = req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {};
     if (!Number.isInteger(body.revision) || Number(body.revision) < 0) return sendProblem(req, reply, { status: 400, code: "invalid_request", detail: "修订号无效" });
@@ -216,7 +246,7 @@ export function registerMember(app: FastifyInstance) {
     if (!cfg) return unavailable(req, reply);
     const member = await memberPrincipal(req.headers.cookie);
     if (!member) return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
-    if (req.headers["x-csrf-token"] !== member.csrf) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
+    if (!safeEqual(String(req.headers["x-csrf-token"] ?? ""), member.csrf)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
     if (!originMatches(req, cfg.baseUrl)) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Origin mismatch." });
     const body = req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {};
     if (!Number.isInteger(body.revision) || Number(body.revision) < 0) return sendProblem(req, reply, { status: 400, code: "invalid_request", detail: "修订号无效" });

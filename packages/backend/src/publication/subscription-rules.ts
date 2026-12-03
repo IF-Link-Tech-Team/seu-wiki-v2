@@ -108,8 +108,16 @@ export function normalizeSubscriptionProfile(raw: unknown): SubscriptionProfile 
   };
 }
 
+const wordRegexCache = new Map<string, RegExp>();
 function contains(text: string, word: string) {
-  if (/^[A-Za-z0-9/+]+$/.test(word)) return new RegExp(`(^|[^A-Za-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9])`, "i").test(text);
+  if (/^[A-Za-z0-9/+]+$/.test(word)) {
+    let re = wordRegexCache.get(word);
+    if (!re) {
+      re = new RegExp(`(^|[^A-Za-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9])`, "i");
+      wordRegexCache.set(word, re);
+    }
+    return re.test(text);
+  }
   return text.includes(word);
 }
 function snippet(text: string, word: string) {

@@ -28,7 +28,13 @@ import { subscriptionExperimentEnabled } from "@aihot/backend/member/subscriptio
 
 import { loadHot, loadStoryDetail, resolveStory } from "@aihot/backend/publication/stories";
 import { cached } from "@aihot/backend/lib/cache";
+import { ConcurrencyBusyError, createConcurrencyGate, SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { looseQuery, sendJsonWithEtag, sendProblem } from "../http/respond.ts";
+
+const forYouLimiter = new SlidingWindowLimiter({ max: 30, windowMs: 60_000 });
+const subscriptionPreviewLimiter = new SlidingWindowLimiter({ max: 20, windowMs: 60_000 });
+const forYouGate = createConcurrencyGate(6, 5);
+const subscriptionPreviewGate = createConcurrencyGate(4, 5);
 
 type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -51,8 +57,8 @@ export function siteHandler(fn: Handler): Handler {
     } catch (error) {
       if (error instanceof BadRequest) return sendProblem(req, reply, { status: 400, code: "invalid_request", detail: error.message });
       if (error instanceof InvalidCursorError) return sendProblem(req, reply, { status: 400, code: "invalid_cursor", detail: error.message });
-      if (error instanceof SearchBusyError) {
-        return sendProblem(req, reply, { status: 503, code: "temporarily_unavailable", detail: "search busy", retryAfter: error.retryAfter });
+      if (error instanceof SearchBusyError || error instanceof ConcurrencyBusyError) {
+        return sendProblem(req, reply, { status: 503, code: "temporarily_unavailable", detail: "service busy", retryAfter: error.retryAfter });
       }
       req.log.error({ err: error, path: req.url.split("?")[0] }, "site api error");
       return sendProblem(req, reply, { status: 503, code: "temporarily_unavailable", detail: "temporarily unavailable", retryAfter: 10 });
@@ -97,14 +103,17 @@ export function registerSite(app: FastifyInstance) {
     reply.header("Cache-Control", "private, no-store");
     reply.header("Vary", "Cookie");
     if (!subscriptionExperimentEnabled()) return sendProblem(req, reply, { status: 404, code: "not_found", detail: "Not found.", cacheControl: "private, no-store" });
-    if (!await memberPrincipal(req.headers.cookie)) return reply.code(401).send({ error: "login_required" });
+    const member = await memberPrincipal(req.headers.cookie);
+    if (!member) return reply.code(401).send({ error: "login_required" });
+    const limit = subscriptionPreviewLimiter.take(member.memberId);
+    if (!limit.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "请求过于频繁，请稍后再试。", retryAfter: limit.retryAfter, cacheControl: "private, no-store" });
     const body = req.body && typeof req.body === "object" ? req.body as Record<string, unknown> : {};
     const asOf = typeof body.asOf === "string" ? body.asOf : undefined;
     if (asOf !== undefined && (!/^20\d{2}-\d{2}-\d{2}$/.test(asOf) || !Number.isFinite(Date.parse(asOf)) || new Date(asOf).toISOString().slice(0,10) !== asOf)) throw new BadRequest("invalid date");
     const lane = body.lane === "possible" || body.lane === "excluded" || body.lane === "matched" ? body.lane : "feed";
     const requestedPage = Math.floor(Number(body.page));
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-    return reply.send(await loadSubscription({ profile: body.profile, asOf, lane, page, pagination: body.pagination === "days" ? "days" : "items", q: typeof body.q === "string" ? body.q.slice(0,100) : "" }));
+    return reply.send(await subscriptionPreviewGate(() => loadSubscription({ profile: body.profile, asOf, lane, page, pagination: body.pagination === "days" ? "days" : "items", q: typeof body.q === "string" ? body.q.slice(0,100) : "" })));
   }));
   app.get("/api/site/subscription-taxonomy", siteHandler(async (req, reply) => {
     reply.header("Cache-Control", "private, no-store");
@@ -113,13 +122,17 @@ export function registerSite(app: FastifyInstance) {
     if (!await memberPrincipal(req.headers.cookie)) return reply.code(401).send({ error: "login_required" });
     return reply.send(SUBSCRIPTION_TAXONOMY);
   }));
-  app.get("/api/site/guide/2", siteHandler(async (_req, reply) => reply.send({ articles: guide2Index() })));
-  app.get("/api/site/guide/2/full", siteHandler(async (_req, reply) => reply.send({ articles: guide2Full() })));
+  app.get("/api/site/guide/2", siteHandler(async (req, reply) =>
+    sendJsonWithEtag(req, reply, { articles: guide2Index() }, { etagPrefix: "guide2-idx", cacheControl: "public, max-age=3600, s-maxage=86400" }),
+  ));
+  app.get("/api/site/guide/2/full", siteHandler(async (req, reply) =>
+    sendJsonWithEtag(req, reply, { articles: guide2Full() }, { etagPrefix: "guide2-full", cacheControl: "public, max-age=3600, s-maxage=86400" }),
+  ));
   app.get<{ Params: { slug: string } }>("/api/site/guide/2/:slug", siteHandler(async (req, reply) => {
     const { slug } = req.params as { slug: string };
     const article = guide2Article(slug);
     if (!article) return sendProblem(req, reply, { status: 404, code: "not_found", detail: "Article not found." });
-    return reply.send({ article });
+    return sendJsonWithEtag(req, reply, { article }, { etagPrefix: `guide2-${slug}`, cacheControl: "public, max-age=3600, s-maxage=86400" });
   }));
   app.get("/api/site/meta", siteHandler(async (req, reply) => {
     return sendJsonWithEtag(req, reply, siteMeta(), { etagPrefix: "meta", cacheControl: "public, max-age=60, s-maxage=60" });
@@ -142,11 +155,13 @@ export function registerSite(app: FastifyInstance) {
 
   // 「为你」：画像是查询参数，响应因人而异，永不进共享缓存。
   app.get("/api/site/for-you", siteHandler(async (req, reply) => {
+    const rate = forYouLimiter.take(String(req.ip ?? ""));
+    if (!rate.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "请求过于频繁，请稍后再试。", retryAfter: rate.retryAfter, cacheControl: "private, no-store" });
     const q = looseQuery(req);
     const category = q.category ?? null;
     if (category !== null && !isCategoryKey(category)) throw new BadRequest("invalid category");
     const limit = Math.min(Math.max(Number(q.limit) || 20, 1), 40);
-    const data = await loadForYou({ profile: parseForYouProfile(q), category: category as CategoryKey | null, cursor: q.cursor || null, limit });
+    const data = await forYouGate(() => loadForYou({ profile: parseForYouProfile(q), category: category as CategoryKey | null, cursor: q.cursor || null, limit }));
     reply.header("Cache-Control", "private, no-store");
     return reply.send(data);
   }));
