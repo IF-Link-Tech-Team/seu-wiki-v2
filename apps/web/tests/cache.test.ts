@@ -182,6 +182,19 @@ const api = createServer((req, res) => {
           },
         },
         {
+          key: "triple", anchorAt: at, group: null,
+          item: {
+            ...item, id: "triple", title: "三场活动测试",
+            activitySchedule: {
+              activities: [
+                { name: "三场第一场", activityStart: { text: "11月24日14:00", value: "2026-11-24T14:00+08:00", precision: "minute" } },
+                { name: "三场第二场", activityStart: { text: "11月24日16:00", value: "2026-11-24T16:00+08:00", precision: "minute" } },
+                { name: "三场第三场", activityStart: { text: "11月24日19:00", value: "2026-11-24T19:00+08:00", precision: "minute" } },
+              ],
+            },
+          },
+        },
+        {
           key: "multi", anchorAt: at, group: null,
           item: {
             ...item, id: "multi", title: "多场活动测试",
@@ -189,7 +202,8 @@ const api = createServer((req, res) => {
               activities: [
                 { name: "首场活动名称", registrationEnd: { text: "11月25日", value: "2026-11-25", precision: "day" }, activityStart: { text: "11月26日19:00", value: "2026-11-26T19:00+08:00", precision: "minute" } },
                 { name: "第二场可见名称", activityStart: { text: "11月27日19:00", value: "2026-11-27T19:00+08:00", precision: "minute" } },
-                { name: "第三场隐藏名称", activityStart: { text: "11月28日19:00", value: "2026-11-28T19:00+08:00", precision: "minute" } },
+                { name: "第三场可见名称", activityStart: { text: "11月28日19:00", value: "2026-11-28T19:00+08:00", precision: "minute" } },
+                { name: "第四场隐藏名称", activityStart: { text: "11月29日19:00", value: "2026-11-29T19:00+08:00", precision: "minute" } },
               ],
             },
           },
@@ -306,7 +320,7 @@ test("home renders titles and developments without the hot strip, card summaries
   }
 });
 
-test("home activity schedule shows up to two sessions directly, collapses three or more, orders event before registration, hides pending notices and keeps cancelled", async () => {
+test("home activity schedule shows up to three sessions in horizontal grid, collapses four or more, orders event before registration, hides pending notices and keeps cancelled", async () => {
   scheduleFixture = true;
   try {
     const response = await fetch(`${origin}/`);
@@ -319,11 +333,19 @@ test("home activity schedule shows up to two sessions directly, collapses three 
     assert.match(pairCard.textContent ?? "", /双场第二场/);
     assert.doesNotMatch(pairCard.textContent ?? "", /展开其余/);
 
+    const tripleCard = document.querySelector('[data-item-id="triple"]');
+    assert.ok(tripleCard, "renders three-session card");
+    assert.match(tripleCard.textContent ?? "", /三场第一场/);
+    assert.match(tripleCard.textContent ?? "", /三场第二场/);
+    assert.match(tripleCard.textContent ?? "", /三场第三场/);
+    assert.doesNotMatch(tripleCard.textContent ?? "", /展开其余/);
+
     const multiCard = document.querySelector('[data-item-id="multi"]');
-    assert.ok(multiCard, "renders three-session card");
+    assert.ok(multiCard, "renders four-session card");
     assert.match(multiCard.textContent ?? "", /首场活动名称/);
     assert.match(multiCard.textContent ?? "", /第二场可见名称/);
-    assert.doesNotMatch(multiCard.textContent ?? "", /第三场隐藏名称/);
+    assert.match(multiCard.textContent ?? "", /第三场可见名称/);
+    assert.doesNotMatch(multiCard.textContent ?? "", /第四场隐藏名称/);
     assert.match(multiCard.textContent ?? "", /展开其余 1 场/);
     const pills = [...multiCard.querySelectorAll(".paper-note")].map((el) => el.className);
     assert.ok(pills.some((c) => c.includes("paper-note-green")));
