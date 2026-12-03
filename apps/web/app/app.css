@@ -596,6 +596,8 @@
 @keyframes aihot-fade-out { to { opacity: 0; } }
 @keyframes aihot-drop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @keyframes aihot-drop-out { to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes aihot-search-drop-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes aihot-search-drop-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-8px); } }
 @keyframes aihot-notice-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes aihot-zoom-in { from { transform: scale(0.96); } }
 @keyframes aihot-zoom-out { to { transform: scale(0.98); } }
@@ -683,6 +685,22 @@
 .anim-fade-out { animation: aihot-fade-out var(--anim-ms, 160ms) ease-in both; }
 .anim-drop-in { animation: aihot-drop-in 140ms var(--ease-out-quart) both; }
 .anim-drop-out { animation: aihot-drop-out 140ms ease-in both; }
+.anim-search-drop-in { animation: aihot-search-drop-in 200ms ease-out both; }
+.anim-search-drop-out { animation: aihot-search-drop-out 200ms ease-out both; }
+
+/* Scroll reveal: enter from 24px below with 400ms ease-out when 15% in viewport (once). */
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(24px);
+  will-change: opacity, transform;
+}
+[data-reveal="visible"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 .anim-notice-in { animation: aihot-notice-in 200ms var(--ease-out-quart) both; }
 .anim-zoom-in { animation: aihot-zoom-in 180ms var(--ease-out-quart) both; }
 .anim-zoom-out, .anim-fade-out > .lightbox-img { animation: aihot-zoom-out 160ms ease-in both; }
@@ -842,6 +860,11 @@ aside.doc-note-danger { border-left-color: var(--hot); }
   color: var(--ink);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Offset sticky day headers below the 64px sticky feed navbar when scrolled. */
+body:has([data-sticky-topbar="stuck"]) {
+  --feed-top-h: 64px;
 }
 
 /* Report pages read on white paper in the light theme (F10); the archive column is halfway between the site sidebar and the paper. */

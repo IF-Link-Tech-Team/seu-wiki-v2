@@ -307,9 +307,11 @@ export function SubscriptionFeed({
                 {presentation.view === "columns" ? (
                   <TopicSections items={items} presentation={presentation} />
                 ) : (
-                  <div className="space-y-3">
+                  <div data-reveal-group="" className="space-y-3">
                     {items.map((item) => (
-                      <SubscriptionCard key={item.id} item={item} headingLevel="h3" />
+                      <div key={item.id} data-reveal="">
+                        <SubscriptionCard item={item} headingLevel="h3" />
+                      </div>
                     ))}
                   </div>
                 )}
@@ -426,10 +428,13 @@ function TopicSection({
       </div>
       <div className="p-3">
         <div
+          data-reveal-group=""
           className={`grid items-start gap-3 ${visible.length > 1 ? "@min-[580px]/topic:grid-cols-2" : ""} ${visible.length > 2 ? "@min-[840px]/topic:grid-cols-3" : ""}`}
         >
           {visible.map((item) => (
-            <SubscriptionCard key={item.id} item={item} headingLevel="h4" />
+            <div key={item.id} data-reveal="">
+              <SubscriptionCard item={item} headingLevel="h4" />
+            </div>
           ))}
         </div>
         {items.length > topicPreviewLimit && (

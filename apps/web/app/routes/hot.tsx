@@ -184,7 +184,7 @@ function Runner({ e }: { e: HotEntryView }) {
 /** No. 4–10: a row each, with a line of the digest, faces, the day of heat and the index. */
 function Row({ e }: { e: HotEntryView }) {
   return (
-    <li className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3 transition-colors hover:bg-bg-sunk/70 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_76px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-bg-muted/40">
+    <li data-reveal="" className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3 transition-colors hover:bg-bg-sunk/70 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_76px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-bg-muted/40">
       <span className={`mono text-[16px] font-semibold leading-[24px] lg:text-[17px] ${rankColor(e.rank)}`} aria-label={`热度排名第 ${e.rank} 位`}>
         {pad(e.rank)}
       </span>
@@ -253,12 +253,12 @@ export default function HotPage() {
         </div>
       ) : (
         <>
-          <section aria-label="热度前三" className="grid gap-3 lg:grid-cols-12 lg:gap-4">
-            <div className="grid lg:col-span-7 lg:row-span-2 xl:col-span-8">
+          <section aria-label="热度前三" data-reveal-group="" className="grid gap-3 lg:grid-cols-12 lg:gap-4">
+            <div data-reveal="" className="grid lg:col-span-7 lg:row-span-2 xl:col-span-8">
               <Lead e={lead} />
             </div>
             {runners.map((e) => (
-              <div key={e.story.publicId} className="grid lg:col-span-5 xl:col-span-4">
+              <div key={e.story.publicId} data-reveal="" className="grid lg:col-span-5 xl:col-span-4">
                 <Runner e={e} />
               </div>
             ))}
@@ -272,7 +272,7 @@ export default function HotPage() {
                 </h2>
                 <span className="hidden text-[12px] text-ink-4 lg:block">参与者 · 24 小时走势 · 热度指数</span>
               </div>
-              <ol className="card divide-y divide-line-soft overflow-hidden">
+              <ol data-reveal-group="" className="card divide-y divide-line-soft overflow-hidden">
                 {others.map((e) => (
                   <Row key={e.story.publicId} e={e} />
                 ))}
