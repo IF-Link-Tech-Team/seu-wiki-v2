@@ -76,12 +76,13 @@ export function ActivityTimes({ schedule }: { schedule: ActivitySchedule }) {
   const year = beijingDate(Date.now()).slice(0, 4);
   const activities = resolveActivities(schedule, year);
   if (!activities.length) return null;
-  const hiddenCount = Math.max(0, activities.length - 1);
+  const visibleLimit = 2;
+  const hiddenCount = Math.max(0, activities.length - visibleLimit);
 
   return (
     <div className="min-w-0 max-w-full space-y-2" aria-label="活动与报名时间">
       <div className="space-y-2.5">
-        {(expanded ? activities : activities.slice(0, 1)).map((activity, index) => (
+        {(expanded ? activities : activities.slice(0, visibleLimit)).map((activity, index) => (
           <ActivityBlock key={`${index}-${activity.name}`} activity={activity} named={activities.length > 1} />
         ))}
       </div>
