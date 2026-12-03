@@ -101,6 +101,8 @@ export interface GuardedFetchOptions {
   maxRedirects?: number;
   /** "egress" by default; see EgressRoute. */
   route?: EgressRoute;
+  /** Opt-in for configured source feed fetchers only; never enabled for user-supplied URLs or media. */
+  allowPrivateFeedHost?: boolean;
 }
 
 export interface GuardedResponse {
@@ -114,28 +116,40 @@ export interface GuardedResponse {
 /** How the collectors introduce themselves: the site's own crawler name and address (industry/site.ts). */
 export const DEFAULT_UA = `Mozilla/5.0 (compatible; ${SITE.crawlerName}/1.0; +${config.siteUrl}/about)`;
 
+const SENSITIVE_REDIRECT_HEADERS = new Set(["authorization", "cookie", "proxy-authorization"]);
+
+function stripHeaders(headers: Record<string, string>, names: Set<string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers)) if (!names.has(k.toLowerCase())) out[k] = v;
+  return out;
+}
+
 export async function guardedFetch(input: string, opts: GuardedFetchOptions = {}): Promise<GuardedResponse> {
   // One budget includes DNS, every redirect and the body. Restarting it at each hop allowed a
   // nominal 20 s image request to occupy the API for minutes.
   const signal = AbortSignal.timeout(opts.timeoutMs ?? 20_000);
   const route = opts.route ?? "egress";
   const configuredHost = hostOf(new URL(input));
-  // Only a PRIVATE_FEED_HOSTS name may reach a private service; redirects lose the exception.
-  const privateHosts = privateFeedHosts().includes(configuredHost) ? [configuredHost] : [];
-  const check = (target: string) => withinDeadline(
+  // Only an explicitly opted-in PRIVATE_FEED_HOSTS name may reach a private service; redirects lose the exception.
+  const initialPrivateHosts = opts.allowPrivateFeedHost && privateFeedHosts().includes(configuredHost) ? [configuredHost] : [];
+  const check = (target: string, allowedPrivate: readonly string[]) => withinDeadline(
     assertPublicUrl(target, config.allowPrivateNetworkFetch,
-      proxied(new URL(target), route, privateHosts) ? egressResolver() : undefined, privateHosts), signal,
+      proxied(new URL(target), route, allowedPrivate) ? egressResolver() : undefined, allowedPrivate), signal,
   );
-  let url = await check(input);
+  let url = await check(input, initialPrivateHosts);
+  let activePrivateHosts: readonly string[] = initialPrivateHosts;
+  let method = (opts.method ?? "GET").toUpperCase();
+  let requestBody = opts.body;
+  let headers: Record<string, string> = { "user-agent": DEFAULT_UA, "accept-language": "zh-CN,zh;q=0.9,en;q=0.8", ...(opts.headers ?? {}) };
   const maxRedirects = opts.maxRedirects ?? 5;
   const maxBytes = opts.maxBytes ?? 8 * 1024 * 1024;
   for (let hop = 0; ; hop++) {
-    const viaProxy = proxied(url, route, privateHosts);
-    const privateHost = privateHosts.includes(hostOf(url));
+    const viaProxy = proxied(url, route, activePrivateHosts);
+    const privateHost = activePrivateHosts.includes(hostOf(url));
     const send = (dispatcher: Dispatcher | undefined) => undiciFetch(url, {
-      method: opts.method ?? "GET",
-      headers: { "user-agent": DEFAULT_UA, "accept-language": "zh-CN,zh;q=0.9,en;q=0.8", ...(opts.headers ?? {}) },
-      body: opts.body,
+      method,
+      headers,
+      body: requestBody,
       redirect: "manual",
       dispatcher,
       signal,
@@ -151,7 +165,15 @@ export async function guardedFetch(input: string, opts: GuardedFetchOptions = {}
       // Release the connection even when the next URL is refused or the redirect limit is reached.
       await res.body?.cancel();
       if (hop >= maxRedirects) throw new Error(`Too many redirects for ${input}`);
-      url = await check(new URL(res.headers.get("location")!, url).toString());
+      const nextUrl = await check(new URL(res.headers.get("location")!, url).toString(), []);
+      if (nextUrl.origin !== url.origin) headers = stripHeaders(headers, SENSITIVE_REDIRECT_HEADERS);
+      if ((res.status === 301 || res.status === 302 || res.status === 303) && method !== "GET" && method !== "HEAD") {
+        method = "GET";
+        requestBody = undefined;
+        headers = stripHeaders(headers, new Set(["content-length", "content-type"]));
+      }
+      activePrivateHosts = [];
+      url = nextUrl;
       continue;
     }
     const chunks: Buffer[] = [];

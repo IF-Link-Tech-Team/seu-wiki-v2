@@ -1,6 +1,6 @@
 // 手搓的 OIDC 适配层（Fastify，不用 Logto SDK）：发起授权、回调换码验签、back-channel logout
 // token 验证。签名验证走 Logto 的 JWKS；issuer/audience/nonce/iat/jti/logout event 都验。
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { canonicalizeCallbackUrl } from "iflink-community-auth";
 import { memberAuthConfig, type MemberAuthConfig } from "./config.ts";
@@ -8,6 +8,13 @@ import { sql } from "../db.ts";
 import { sha256 } from "../lib/ids.ts";
 
 export class OidcError extends Error {}
+
+export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
 
 export const OIDC_STATE_COOKIE = "seuwiki_oidc_state";
 export const OIDC_PENDING_COOKIE = "seuwiki_oidc_pending";
@@ -31,12 +38,20 @@ function unsign(cfg: MemberAuthConfig, signed: string | undefined): string | nul
 export interface OidcState {
   state: string;
   nonce: string;
+  codeVerifier?: string;
   issuedAt: number;
 }
 
-/** 发起授权：state+nonce 写一次性 cookie，返回 Logto 授权地址。 */
+/** 发起授权：state+nonce+PKCE 写一次性 cookie，返回 Logto 授权地址。 */
 export function beginSignIn(cfg: MemberAuthConfig): { url: string; cookieValue: string } {
-  const s: OidcState = { state: randomBytes(16).toString("base64url"), nonce: randomBytes(16).toString("base64url"), issuedAt: Date.now() };
+  const codeVerifier = randomBytes(32).toString("base64url");
+  const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
+  const s: OidcState = {
+    state: randomBytes(16).toString("base64url"),
+    nonce: randomBytes(16).toString("base64url"),
+    codeVerifier,
+    issuedAt: Date.now(),
+  };
   const url = new URL(`${cfg.logtoEndpoint}/oidc/auth`);
   url.searchParams.set("client_id", cfg.appId);
   url.searchParams.set("redirect_uri", `${cfg.baseUrl}/api/logto/sign-in-callback`);
@@ -45,6 +60,8 @@ export function beginSignIn(cfg: MemberAuthConfig): { url: string; cookieValue: 
   url.searchParams.set("state", s.state);
   // prompt=none 是静默 SSO；本站第一版只做显式登录。
   url.searchParams.set("nonce", s.nonce);
+  url.searchParams.set("code_challenge", codeChallenge);
+  url.searchParams.set("code_challenge_method", "S256");
   return { url: url.toString(), cookieValue: sign(cfg, JSON.stringify(s)) };
 }
 
@@ -91,18 +108,21 @@ export async function completeSignIn(cfg: MemberAuthConfig, requestUrl: string, 
   if (!Number.isFinite(expected.issuedAt) || expected.issuedAt > Date.now() || Date.now() - expected.issuedAt >= OIDC_STATE_MAX_AGE * 1000) {
     throw new OidcError("expired oidc state");
   }
-  if (!code || !state || state !== expected.state) throw new OidcError("state mismatch");
+  if (!code || !state || !safeEqual(state, expected.state)) throw new OidcError("state mismatch");
+
+  const tokenParams = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: cfg.appId,
+    client_secret: cfg.appSecret,
+    redirect_uri: `${cfg.baseUrl}/api/logto/sign-in-callback`,
+    code,
+  });
+  if (expected.codeVerifier) tokenParams.set("code_verifier", expected.codeVerifier);
 
   const tokenRes = await fetch(`${cfg.logtoEndpoint}/oidc/token`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      client_id: cfg.appId,
-      client_secret: cfg.appSecret,
-      redirect_uri: `${cfg.baseUrl}/api/logto/sign-in-callback`,
-      code,
-    }),
+    body: tokenParams,
     signal: AbortSignal.timeout(15_000),
   });
   if (!tokenRes.ok) throw new OidcError(`token exchange failed: ${tokenRes.status}`);
@@ -113,7 +133,7 @@ export async function completeSignIn(cfg: MemberAuthConfig, requestUrl: string, 
     issuer: issuerCandidates(cfg.logtoEndpoint),
     audience: cfg.appId,
   });
-  if ((payload as JWTPayload & { nonce?: string }).nonce !== expected.nonce) throw new OidcError("nonce mismatch");
+  if (!safeEqual((payload as JWTPayload & { nonce?: string }).nonce, expected.nonce)) throw new OidcError("nonce mismatch");
   if (!payload.sub) throw new OidcError("id_token missing sub");
 
   const meRes = await fetch(`${cfg.logtoEndpoint}/oidc/me`, {
@@ -122,7 +142,7 @@ export async function completeSignIn(cfg: MemberAuthConfig, requestUrl: string, 
   });
   if (!meRes.ok) throw new OidcError(`userinfo failed: ${meRes.status}`);
   const me = (await meRes.json()) as { sub?: string; email?: string; name?: string; roles?: unknown };
-  if (me.sub && me.sub !== payload.sub) throw new OidcError("sub mismatch between id_token and userinfo");
+  if (!me.sub || me.sub !== payload.sub) throw new OidcError("sub mismatch between id_token and userinfo");
 
   const claimRoles = (payload as JWTPayload & { roles?: unknown }).roles;
   const roles = [...new Set([...(Array.isArray(claimRoles) ? claimRoles : []), ...(Array.isArray(me.roles) ? me.roles : [])])].filter((r): r is string => typeof r === "string");
@@ -174,10 +194,14 @@ export async function verifyLogoutToken(cfg: MemberAuthConfig, token: string): P
   }
   const iss = payload.iss?.replace(/\/+$/, "");
   if (!iss || !issuerCandidates(cfg.logtoEndpoint).map((c) => c.replace(/\/+$/, "")).includes(iss)) throw new OidcError("issuer mismatch");
+  if ("nonce" in payload) throw new OidcError("logout token must not contain nonce");
   if (typeof payload.jti !== "string" || !payload.jti) throw new OidcError("missing jti");
-  if (typeof payload.iat !== "number") throw new OidcError("missing iat");
+  if (typeof payload.iat !== "number" || !Number.isFinite(payload.iat)) throw new OidcError("missing iat");
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (payload.iat > nowSeconds + 60 || nowSeconds - payload.iat > 600) throw new OidcError("stale logout token iat");
   const events = (payload as JWTPayload & { events?: Record<string, unknown> }).events;
-  if (!events || !(BACKCHANNEL_LOGOUT_EVENT in events)) throw new OidcError("not a backchannel-logout event");
+  const logoutEvent = events && typeof events === "object" ? events[BACKCHANNEL_LOGOUT_EVENT] : undefined;
+  if (!logoutEvent || typeof logoutEvent !== "object" || Array.isArray(logoutEvent)) throw new OidcError("not a backchannel-logout event");
   if (!payload.sub && typeof payload.sid !== "string") throw new OidcError("logout token carries neither sub nor sid");
   return { sub: payload.sub, sid: typeof payload.sid === "string" ? payload.sid : undefined, iat: payload.iat, jti: payload.jti };
 }

@@ -112,8 +112,15 @@ export function registerAdmin(app: FastifyInstance) {
     const file = await feedbackScreenshot(Number(param(req, "id")));
     const data = file ? await readFile(file).catch(() => null) : null;
     if (!data) return notFound(req, reply);
-    const ext = file!.split(".").pop();
-    return reply.type(ext === "jpeg" || ext === "jpg" ? "image/jpeg" : `image/${ext}`).send(data);
+    const ext = file!.split(".").pop()?.toLowerCase() ?? "";
+    const mime: Record<string, string> = { png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
+    const safeExt = ext in mime ? ext : "bin";
+    return reply
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'none'; sandbox")
+      .header("Content-Disposition", `attachment; filename="feedback-${Number(param(req, "id")) || 0}.${safeExt}"`)
+      .type(mime[ext] ?? "application/octet-stream")
+      .send(data);
   }));
   app.post("/api/admin/feedback-bans", adminHandler(async (req, reply, admin) => {
     const b = body<{ sourceHash: string; reason: string }>(req);
@@ -133,7 +140,7 @@ export function registerAdmin(app: FastifyInstance) {
 
   // Settings
   app.get("/api/admin/settings", adminHandler(async () => ({ contact: await loadContact(), targets: await listTargets(), budgets: await listBudgets() })));
-  app.post("/api/admin/settings/contact-qr", adminHandler(async (req, _reply, admin) => {
+  app.post("/api/admin/settings/contact-qr", { bodyLimit: 10 * 1024 * 1024 }, adminHandler(async (req, _reply, admin) => {
     const b = body<{ slot: "wechatQr" | "feishuQr"; image: string }>(req);
     return replaceContactQr({ slot: b.slot, data: decodeImage(b.image) }, actorOf(admin));
   }));
@@ -157,7 +164,7 @@ export function registerAdmin(app: FastifyInstance) {
     const f = q(req);
     return orNotFound(req, reply, await selectBenchRun(param(req, "id"), { model: f.model, outcome: f.outcome, stratum: f.stratum, disagree: f.disagree === "1" }));
   }));
-  app.post("/api/admin/selectbench/import", adminHandler(async (req, _reply, admin) => {
+  app.post("/api/admin/selectbench/import", { bodyLimit: 10 * 1024 * 1024 }, adminHandler(async (req, _reply, admin) => {
     const b = body<{ label: string; report: unknown }>(req);
     return importSelectBenchRun(b.report, String(b.label || "导入的对比运行"), actorOf(admin));
   }));

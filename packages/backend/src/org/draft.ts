@@ -9,7 +9,7 @@ import { chatJson, MODELS, ModelOutputError } from "../providers/llm.ts";
 import { modelFor } from "../editorial/models.ts";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
 import type { OrgPrincipal } from "./auth.ts";
-import { OrgError } from "./posts.ts";
+import { assertOrgVerified, OrgError } from "./posts.ts";
 
 const DraftSchema = z.object({
   title: z.string().max(120).nullish().catch(null),
@@ -51,6 +51,7 @@ async function materialOf(input: { text?: string; url?: string }): Promise<strin
 }
 
 export async function draftOrgPost(org: OrgPrincipal, input: { text?: string; url?: string }): Promise<DraftResult> {
+  await assertOrgVerified(org.orgId);
   const material = await materialOf(input);
   if (!config.modelCallsEnabled) return { kind: "unavailable", reason: "off" };
   const model = await modelFor("summarize");

@@ -7,7 +7,7 @@ import { enqueue, QUEUES } from "../jobs/queue.ts";
 import { queueProcessing } from "../jobs/content.ts";
 import { stripTags } from "../lib/text.ts";
 import { sanitizeBody } from "../content/sanitize.ts";
-import { identityKeyForUrl } from "../lib/url.ts";
+import { identityKeyForUrl, safeHttpUrl } from "../lib/url.ts";
 import { mpArticle, mpHistory, MP_RESPONSE_VERSION, type MpArticle } from "../providers/dajiala.ts";
 import { BudgetExceededError, ProviderRejectedError, completeReceipt } from "../providers/receipts.ts";
 import { publishArticle } from "../publication/publish.ts";
@@ -71,7 +71,7 @@ export async function checkMpAccount(sourceId: string, reason: "schedule" | "man
     const posts = [...history.posts].sort((a, b) => b.post_time - a.post_time || a.position - b.position);
     let fetched = 0;
     for (const p of posts) {
-      if (!p.url || !p.title || fetched >= maxNew) continue;
+      if (!p.url || !safeHttpUrl(p.url) || !p.title || fetched >= maxNew) continue;
       const publishedAt = p.post_time ? new Date(p.post_time * 1000) : null;
       if (publishedAt && Date.now() - publishedAt.getTime() > RECENT_POST_WINDOW_MS) continue;
       // Same identity rule as every entrance: the long link without tracking parameters. A known post is

@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
+import sharp from "sharp";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { forwardFeedbackToFeishu } from "@aihot/backend/notify/feishu";
@@ -40,7 +41,7 @@ after(async () => {
   await closeDb();
 });
 
-const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
+const PNG = await sharp({ create: { width: 1, height: 1, channels: 4, background: { r: 23, g: 107, b: 117, alpha: 1 } } }).png().toBuffer();
 let n = 0;
 async function submit(): Promise<{ id: number; file: string }> {
   n += 1;

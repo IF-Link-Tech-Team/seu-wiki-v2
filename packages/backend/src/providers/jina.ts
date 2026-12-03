@@ -2,6 +2,7 @@
 // proxy, always behind receipts and the per-minute/hour/day budget (any zero stops it).
 import { credential } from "../config.ts";
 import { guardedFetch } from "../lib/http-fetch.ts";
+import { safeHttpUrl } from "../lib/url.ts";
 import { paidRequest, ProviderRejectedError } from "./receipts.ts";
 
 export interface JinaPage {
@@ -27,6 +28,8 @@ export async function jinaRead(
   targetUrl: string,
   opts: { purpose: string; subject: string; format?: "markdown" | "html"; cacheToleranceSeconds?: number; perRead?: boolean },
 ): Promise<JinaPage & { receiptId: number; raw: string }> {
+  const canonicalTarget = safeHttpUrl(targetUrl);
+  if (!canonicalTarget) throw new ProviderRejectedError("invalid target url", 400, false);
   const key = credential("collectors", "JINA_API_KEY");
   if (!key) throw new Error("JINA_API_KEY is not configured");
   const base = (credential("collectors", "JINA_BASE_URL") ?? "https://r.jina.ai").replace(/\/$/, "");
@@ -35,12 +38,13 @@ export async function jinaRead(
   const now = new Date().toISOString();
   const day = opts.perRead ? now : now.slice(0, 10);
   const receipt = await paidRequest(
-    { service: "jina", model: null, purpose: opts.purpose, subject: opts.subject, identity: { url: targetUrl, day, format: opts.format ?? "markdown" }, requestSummary: { url: targetUrl } },
+    { service: "jina", model: null, purpose: opts.purpose, subject: opts.subject, identity: { url: canonicalTarget, day, format: opts.format ?? "markdown" }, requestSummary: { url: canonicalTarget } },
     async () => {
-      const res = await guardedFetch(`${base}/${targetUrl}`, {
+      const res = await guardedFetch(`${base}/${canonicalTarget}`, {
         headers: { authorization: `Bearer ${key}`, "x-return-format": opts.format ?? "markdown", accept: "text/plain", ...tolerance },
         timeoutMs: 60_000,
         maxBytes: 6 * 1024 * 1024,
+        maxRedirects: 0,
       });
       if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 422 || res.status === 400) {
         throw new ProviderRejectedError(`jina HTTP ${res.status}`, res.status, false);

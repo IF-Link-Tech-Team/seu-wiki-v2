@@ -6,7 +6,7 @@
 // 启用统一账户后，信任 admin cookie 前也查 Accounts 撤销目录（60s 缓存，不可用 fail closed）。
 // 开发降级 DEV_ADMIN_BYPASS 只在非生产生效；生产设置它会被拒绝启动（config.assertProductionSecrets）。
 import { randomBytes } from "node:crypto";
-import { config } from "../config.ts";
+import { config, isEffectiveProduction } from "../config.ts";
 import { sql } from "../db.ts";
 import { sha256 } from "../lib/ids.ts";
 import { isRevoked, RevocationUnavailable } from "../member/accounts.ts";
@@ -23,10 +23,17 @@ export interface AdminPrincipal {
 }
 
 export function parseCookies(header: string | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out = Object.create(null) as Record<string, string>;
   for (const part of (header ?? "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    const key = part.slice(0, i).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      // Skip malformed percent-encoding rather than failing the request with 503.
+    }
   }
   return out;
 }
@@ -91,7 +98,7 @@ export async function sessionPrincipal(cookieHeader: string | undefined): Promis
       return { userId: row.user_id, name: row.email ?? row.name ?? `admin:${row.user_id}`, csrf: row.csrf_token, dev: false };
     }
   }
-  if (config.devAdmin && config.environmentName !== "production") return { userId: null, name: config.devAdmin.displayName, csrf: "dev", dev: true };
+  if (config.devAdmin && !isEffectiveProduction()) return { userId: null, name: config.devAdmin.displayName, csrf: "dev", dev: true };
   return null;
 }
 

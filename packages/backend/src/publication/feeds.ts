@@ -6,6 +6,7 @@ import { SITE, withSubject } from "@aihot/industry/site";
 import { config } from "../config.ts";
 import { sql } from "../db.ts";
 import { escapeXml } from "../lib/text.ts";
+import { safeHttpUrl } from "../lib/url.ts";
 import { proxyBodyImages } from "../media/imgproxy.ts";
 import { textToHtml } from "../content/sanitize.ts";
 import { categoryCondition, listedCondition, selectedCondition, xView, type ItemRow } from "./items.ts";
@@ -73,7 +74,8 @@ function fullContent(r: FeedRow, aihot: string): string | null {
   if (x?.text) {
     html = textToHtml(x.translation ?? x.text);
     if (x.quoted?.text) {
-      html += `<blockquote><p>引用 @${escapeXml(x.quoted.handle)}：</p>${textToHtml(x.quoted.translation ?? x.quoted.text)}${x.quoted.url ? `<p><a href="${escapeXml(x.quoted.url)}">${escapeXml(x.quoted.url)}</a></p>` : ""}</blockquote>`;
+      const quotedUrl = safeHttpUrl(x.quoted.url);
+      html += `<blockquote><p>引用 @${escapeXml(x.quoted.handle)}：</p>${textToHtml(x.quoted.translation ?? x.quoted.text)}${quotedUrl ? `<p><a href="${escapeXml(quotedUrl)}">${escapeXml(quotedUrl)}</a></p>` : ""}</blockquote>`;
     }
   } else if (r.body_html) {
     html = r.language !== "zh" && r.tr_html && r.tr_complete ? r.tr_html : r.body_html;
@@ -85,7 +87,9 @@ function fullContent(r: FeedRow, aihot: string): string | null {
 function itemXml(r: FeedRow, includeContent: boolean): string {
   const aihot = itemUrl(r.id);
   const summary = r.summary ?? "";
-  const description = `<p>${escapeXml(summary)}</p>\n<p>🔗 <a href="${escapeXml(r.url)}">阅读原文</a></p>\n<p>via ${escapeXml(SITE.name)} · <a href="${aihot}">${aihot}</a></p>`;
+  const originalUrl = safeHttpUrl(r.url);
+  const originalLink = originalUrl ? `\n<p>🔗 <a href="${escapeXml(originalUrl)}">阅读原文</a></p>` : "";
+  const description = `<p>${escapeXml(summary)}</p>${originalLink}\n<p>via ${escapeXml(SITE.name)} · <a href="${aihot}">${aihot}</a></p>`;
   const label = r.category ? CATEGORY_LABELS[r.category as PublicApiCategoryKey] : undefined;
   const category = label ? `\n      <category>${escapeXml(label)}</category>` : "";
   let content = "";

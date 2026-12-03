@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { config } from "@aihot/backend/config";
 import { cookie, endSession, safeReturn, SESSION_COOKIE, sessionPrincipal, type AdminPrincipal } from "@aihot/backend/admin/auth";
 import { memberAuthConfig } from "@aihot/backend/member/config";
+import { safeEqual } from "@aihot/backend/member/oidc";
 import { orgSessionPrincipal } from "@aihot/backend/org/auth";
 import { sendProblem } from "../http/respond.ts";
 
@@ -25,7 +26,7 @@ export function adminHandler(fn: AdminHandler) {
       if (org) return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "组织账户没有后台权限。" });
       return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "Sign in to the admin first." });
     }
-    if (req.method !== "GET" && req.method !== "HEAD" && req.headers["x-csrf-token"] !== admin.csrf) {
+    if (req.method !== "GET" && req.method !== "HEAD" && !safeEqual(String(req.headers["x-csrf-token"] ?? ""), admin.csrf)) {
       return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
     }
     try {

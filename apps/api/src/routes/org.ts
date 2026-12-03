@@ -10,6 +10,8 @@ import {
 } from "@aihot/backend/org/auth";
 import { createPost, getMyPost, listMyPosts, OrgError, requestChange, retractChange, updatePost, uploadPoster } from "@aihot/backend/org/posts";
 import { draftOrgPost } from "@aihot/backend/org/draft";
+import { safeEqual } from "@aihot/backend/member/oidc";
+import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
 
 export type OrgHandler = (req: FastifyRequest, reply: FastifyReply, org: OrgPrincipal) => Promise<unknown>;
@@ -20,7 +22,7 @@ export function orgHandler(fn: OrgHandler) {
     reply.header("Cache-Control", "no-store");
     const org = await orgSessionPrincipal(req.headers.cookie);
     if (!org) return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "请先登录组织账户。" });
-    if (req.method !== "GET" && req.method !== "HEAD" && req.headers["x-csrf-token"] !== org.csrf) {
+    if (req.method !== "GET" && req.method !== "HEAD" && !safeEqual(String(req.headers["x-csrf-token"] ?? ""), org.csrf)) {
       return sendProblem(req, reply, { status: 403, code: "forbidden", detail: "Missing or stale CSRF token." });
     }
     try {
@@ -33,15 +35,10 @@ export function orgHandler(fn: OrgHandler) {
   };
 }
 
-const attempts = new Map<string, number[]>();
-function tooManyAttempts(ip: string): boolean {
-  const now = Date.now();
-  const recent = (attempts.get(ip) ?? []).filter((t) => now - t < 15 * 60_000);
-  recent.push(now);
-  attempts.set(ip, recent);
-  if (attempts.size > 5000) attempts.clear();
-  return recent.length > 10;
-}
+const loginLimiter = new SlidingWindowLimiter({ max: 10, windowMs: 15 * 60_000 });
+const draftBurstLimiter = new SlidingWindowLimiter({ max: 10, windowMs: 10 * 60_000 });
+const draftDailyLimiter = new SlidingWindowLimiter({ max: 30, windowMs: 24 * 60 * 60_000 });
+const posterLimiter = new SlidingWindowLimiter({ max: 20, windowMs: 10 * 60_000 });
 
 const secure = () => config.siteUrl.startsWith("https://");
 
@@ -55,7 +52,7 @@ export function registerOrg(app: FastifyInstance) {
   // 登录是 HTML 表单直发（application/x-www-form-urlencoded 解析器在 admin-auth 注册，app 级生效）。
   app.post("/api/org/login", async (req, reply) => {
     reply.header("Cache-Control", "no-store");
-    if (tooManyAttempts(String(req.ip))) return reply.redirect("/org/login?error=too-many", 303);
+    if (!loginLimiter.take(String(req.ip)).allowed) return reply.redirect("/org/login?error=too-many", 303);
     const b = (req.body ?? {}) as Record<string, string>;
     const result = await orgLogin(String(b.token ?? "").trim(), req.headers["user-agent"]);
     if (!result) return reply.redirect("/org/login?error=wrong", 303);
@@ -78,10 +75,21 @@ export function registerOrg(app: FastifyInstance) {
   app.post("/api/org/posts/:id/change", orgHandler(async (req, _reply, org) => requestChange(org, Number((req.params as { id: string }).id), (req.body ?? {}) as Record<string, unknown>)));
   app.post("/api/org/posts/:id/change/retract", orgHandler(async (req, _reply, org) => retractChange(org, Number((req.params as { id: string }).id))));
 
-  app.post("/api/org/poster", orgHandler(async (req) => uploadPoster(decodeImage((req.body as Record<string, unknown> | null)?.image))));
+  app.post("/api/org/poster", { bodyLimit: 10 * 1024 * 1024 }, orgHandler(async (req, reply, org) => {
+    const rate = posterLimiter.take(`org:${org.orgId}`);
+    if (!rate.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "上传海报过于频繁，请稍后再试。", retryAfter: rate.retryAfter });
+    return uploadPoster(decodeImage((req.body as Record<string, unknown> | null)?.image), org.orgId);
+  }));
 
-  // AI 辅助填表：不可用时返回 200 + kind:"unavailable"，前端降级为纯手填。
-  app.post("/api/org/draft", orgHandler(async (req, _reply, org) => draftOrgPost(org, (req.body ?? {}) as { text?: string; url?: string })));
+  // AI 辅助填表：按组织限流保护模型预算；不可用时返回 200 + kind:"unavailable"，前端降级为纯手填。
+  app.post("/api/org/draft", orgHandler(async (req, reply, org) => {
+    const key = `org:${org.orgId}`;
+    const burst = draftBurstLimiter.take(key);
+    if (!burst.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "AI 填表过于频繁，请稍后再试。", retryAfter: burst.retryAfter });
+    const daily = draftDailyLimiter.take(key);
+    if (!daily.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "今日 AI 填表次数已达上限，请直接手填。", retryAfter: daily.retryAfter });
+    return draftOrgPost(org, (req.body ?? {}) as { text?: string; url?: string });
+  }));
 
   // 海报的公开读取：内容哈希命名，永久缓存。
   app.get("/api/org/poster/:file", async (req, reply) => {

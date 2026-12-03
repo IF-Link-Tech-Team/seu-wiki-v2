@@ -94,13 +94,17 @@ export function credential(group: CredentialGroup, name: string): string | null 
 
 const PLACEHOLDER = /^(changeme|placeholder|dummy|test|xxx+|your[-_ ].*|<.*>)$/i;
 
+export function isEffectiveProduction(): boolean {
+  return isProduction || config.environmentName === "production";
+}
+
 /** Production refuses to start with missing or placeholder critical secrets, or dev-login bypasses. */
 export function assertProductionSecrets(names: Array<[CredentialGroup, string]>): void {
-  if (!isProduction) return;
+  if (!isEffectiveProduction()) return;
   const problems: string[] = [];
   for (const [group, name] of names) {
     const value = credential(group, name);
-    if (!value || PLACEHOLDER.test(value) || value.length < 8) problems.push(name);
+    if (!value || PLACEHOLDER.test(value) || value.length < 32) problems.push(name);
   }
   for (const key of Object.keys(env)) if (key.startsWith("DEV_AUTH_") || key.startsWith("DEV_ADMIN_BYPASS")) problems.push(`${key} (dev login bypass)`);
   if (config.allowPrivateNetworkFetch) problems.push("ALLOW_PRIVATE_NETWORK_FETCH");
