@@ -689,12 +689,12 @@
 .anim-search-drop-out { animation: aihot-search-drop-out 200ms ease-out both; }
 
 /* Scroll reveal: enter from 24px below with 400ms ease-out when 15% in viewport (once). */
-[data-reveal="pending"] {
+.reveal-pending {
   opacity: 0;
   transform: translateY(24px);
   will-change: opacity, transform;
 }
-[data-reveal="visible"] {
+.reveal-visible {
   opacity: 1;
   transform: none;
   transition:
