@@ -33,7 +33,7 @@ function SiteCard({ site }: { site: OfficialSite }) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="card card-hover group flex h-full flex-col justify-center gap-1.5 bg-surface px-4 py-3.5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-[1px] hover:border-accent/40"
+      className="card card-hover group flex h-full flex-col justify-center gap-1.5 px-4 py-3.5 hover:border-accent/40"
     >
       <div className="flex items-center gap-2">
         <span className="min-w-0 truncate text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
