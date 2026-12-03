@@ -8,7 +8,7 @@ import type { ForumPostListItem } from "../../lib/forum.server";
 export function ForumPostCard({ post, forumBase }: { post: ForumPostListItem; forumBase: string }) {
   const author = post.author?.display_name ?? post.author?.username ?? "匿名";
   return (
-    <a href={`${forumBase}/posts/${post.id}`} className="block rounded-panel bg-surface p-4 ring-1 ring-line transition-shadow hover:ring-line-strong">
+    <a href={`${forumBase}/posts/${post.id}`} className="card card-hover block rounded-panel p-4">
       <div className="flex items-center gap-1.5 text-[12px] text-ink-4">
         {post.pinned_at && <span className="chip border-accent/50 bg-accent-soft text-accent">置顶</span>}
         <span className="truncate">{author}</span>
