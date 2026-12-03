@@ -78,11 +78,12 @@ export function ActivityTimes({ schedule }: { schedule: ActivitySchedule }) {
   if (!activities.length) return null;
   const visibleLimit = 2;
   const hiddenCount = Math.max(0, activities.length - visibleLimit);
+  const shown = expanded ? activities : activities.slice(0, visibleLimit);
 
   return (
     <div className="min-w-0 max-w-full space-y-2" aria-label="活动与报名时间">
-      <div className="space-y-2.5">
-        {(expanded ? activities : activities.slice(0, visibleLimit)).map((activity, index) => (
+      <div className={shown.length > 1 ? "flex flex-wrap items-start gap-x-5 gap-y-2.5" : "space-y-2.5"}>
+        {shown.map((activity, index) => (
           <ActivityBlock key={`${index}-${activity.name}`} activity={activity} named={activities.length > 1} />
         ))}
       </div>
