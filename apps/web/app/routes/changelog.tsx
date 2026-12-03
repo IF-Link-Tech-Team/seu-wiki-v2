@@ -7,6 +7,7 @@ import { setChangelogSeen } from "../lib/local-state";
 import { AsideCard, ReadingLayout } from "../components/ui/Page";
 import { IconChevronRight } from "../components/icons";
 import { Inline, dateHeading } from "../features/changelog/text";
+import { smoothScrollTo } from "../lib/smooth-scroll";
 
 /** Shared caches may keep this page for five minutes. */
 export function headers() {
@@ -105,7 +106,18 @@ export default function ChangelogPage() {
           {[...months.entries()].map(([month, m]) => {
             const [y, mo] = month.split("-").map(Number) as [number, number];
             return (
-              <a key={month} href={`#d-${m.first}`} className="flex items-center justify-between rounded-control px-2 py-2 text-[13.5px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
+              <a
+                key={month}
+                href={`#d-${m.first}`}
+                onClick={(e) => {
+                  const target = document.getElementById(`d-${m.first}`);
+                  if (!target) return;
+                  e.preventDefault();
+                  smoothScrollTo(target.getBoundingClientRect().top + window.scrollY - 24, 600);
+                  window.history.replaceState(null, "", `#d-${m.first}`);
+                }}
+                className="flex items-center justify-between rounded-control px-2 py-2 text-[13.5px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink"
+              >
                 {y} 年 {mo} 月<span className="num text-[12px] text-ink-4">{m.count} 条</span>
               </a>
             );
@@ -127,14 +139,14 @@ export default function ChangelogPage() {
         <h1 className="browse-title">更新日志</h1>
         <p className="mt-1.5 text-[13px] text-ink-3">新功能、调整、下线，都写在这里。</p>
       </header>
-      <div className="space-y-4">
+      <div data-reveal-group="" className="space-y-4">
         {[...groups.entries()].map(([date, releases]) => {
           const h = dateHeading(date);
           const plain = releases;
           return (
             <Fragment key={date}>
               {plain.length > 0 && (
-                <section id={`d-${date}`} className="card scroll-mt-6 px-5 lg:px-7">
+                <section id={`d-${date}`} data-reveal="" className="card scroll-mt-6 px-5 lg:px-7">
                   <h2 className="flex items-baseline gap-3 border-b border-line-soft py-4">
                     <time dateTime={date} className="text-[19px] font-extrabold tracking-[-0.02em] text-accent">
                       {h.label}

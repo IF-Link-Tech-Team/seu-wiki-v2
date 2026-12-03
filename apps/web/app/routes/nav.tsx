@@ -76,9 +76,9 @@ export default function OfficialNavPage() {
               <h2 id={`official-nav-${section.key}`} className="mb-3 text-[20px] font-bold leading-snug tracking-[-0.015em] text-accent">
                 {section.name}
               </h2>
-              <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+              <ul data-reveal-group="" className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {sites.map((site) => (
-                  <li key={site.url}>
+                  <li key={site.url} data-reveal="">
                     <SiteCard site={site} />
                   </li>
                 ))}

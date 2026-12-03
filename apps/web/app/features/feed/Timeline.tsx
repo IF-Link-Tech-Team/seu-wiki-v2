@@ -47,7 +47,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle }: { day: str
   const weekday = beijingWeekday(day);
   const short = WEEKDAY_SHORT[new Date(`${day}T12:00:00+08:00`).getUTCDay()] ?? "";
   return (
-    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none">
+    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 lg:top-[var(--feed-top-h,0px)] lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none lg:transition-[top] lg:duration-200">
       {/* Phones: a full-width frosted glass day bar. */}
       <div className="flex h-9 items-center gap-2 lg:hidden">
         <span className="inline-block size-1.5 rounded-full bg-accent" aria-hidden="true" />
@@ -95,6 +95,7 @@ export function TimelineSlot({ children, fresh = false, delay = 0, dataKey }: { 
   return (
     <li
       data-card-key={dataKey}
+      data-reveal=""
       className={`group/slot grid border-b border-line-soft py-4 last:border-b-0 lg:grid-cols-[22px_minmax(0,1fr)] lg:border-b-0 lg:py-0 lg:pb-3 lg:last:pb-0 ${fresh ? "animate-fade-up" : ""}`}
       style={fresh ? { animationDelay: `${delay}ms` } : undefined}
     >
@@ -282,7 +283,7 @@ export function Timeline({ initial, filters }: { initial: TimelineResponse; filt
           <section key={day} aria-label={day} className="lg:mb-1">
             <DayHeader day={day} today={today} count={count} collapsed={collapsed} onToggle={() => toggleDay(day)} />
             <Collapse open={!collapsed}>
-                <ol className="lg:pt-1">
+                <ol data-reveal-group="" className="lg:pt-1">
                   {cards.map((c) => {
                     const fresh = freshKeys.has(c.key);
                     const delay = fresh ? Math.min(order++, 10) * 40 : 0;

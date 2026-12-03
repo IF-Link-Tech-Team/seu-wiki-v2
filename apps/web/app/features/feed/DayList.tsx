@@ -35,7 +35,7 @@ export function DayList({ items, groups, filters, todayCount = null, showTags = 
       {days.map(({ day, items: list }) => (
         <section key={day} aria-label={day}>
           <DayHeader day={day} today={today} count={day === today ? todayCount : null} />
-          <ol className="lg:pt-1">
+          <ol data-reveal-group="" className="lg:pt-1">
             {list.map((it) => (
               <TimelineSlot key={it.id} fresh={animate} delay={animate ? Math.min(order++, 12) * 25 : 0}>
                 <FeedItem item={it} group={groups?.[it.id] ?? null} filters={filters} read={readSet.has(it.id)} onOpen={markRead} showTags={showTags} />

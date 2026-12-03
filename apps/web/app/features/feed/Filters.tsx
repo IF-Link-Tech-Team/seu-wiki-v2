@@ -4,6 +4,7 @@ import { Form, Link, useLocation, useNavigate, useNavigation, useSearchParams } 
 import { CATEGORY_KEYS, CATEGORY_LABELS, type CategoryKey } from "@aihot/contracts/taxonomy";
 import type { SourceOption } from "@aihot/contracts/site";
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconClose, IconSearch } from "../../components/icons";
+import { Presence } from "../../components/ui/Presence";
 import { PillTabs } from "../../components/ui/Tabs";
 import { groupSourceOptions, matchSourceOrgs, selectedSourceChips, SOURCE_GROUP_ORDER, type SourceRow } from "./sourceOrgs";
 
@@ -360,7 +361,47 @@ export function UnifiedSearchFilter({
   const navigation = useNavigation();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputId = useId();
+
+  const clearOpenTimer = () => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  };
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+  useEffect(() => () => {
+    clearOpenTimer();
+    clearCloseTimer();
+  }, []);
+
+  const handleMouseEnter = () => {
+    clearCloseTimer();
+    if (!open && !openTimerRef.current) {
+      openTimerRef.current = setTimeout(() => {
+        openTimerRef.current = null;
+        setOpen(true);
+      }, 120);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    clearOpenTimer();
+    if (document.activeElement === inputRef.current) return;
+    if (open && !closeTimerRef.current) {
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null;
+        setOpen(false);
+      }, 300);
+    }
+  };
 
   useEffect(() => setValue(defaultValue), [defaultValue]);
   useEffect(() => {
@@ -426,12 +467,21 @@ export function UnifiedSearchFilter({
   const hidden = Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null));
 
   return (
-    <div ref={rootRef} className={`relative min-w-0 ${className}`}>
+    <div
+      ref={rootRef}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className={`relative min-w-0 ${className}`}
+    >
       <Form
         method="get"
         action={action}
         role="search"
-        onSubmit={() => setOpen(false)}
+        onSubmit={() => {
+          clearOpenTimer();
+          clearCloseTimer();
+          setOpen(false);
+        }}
         className="group relative flex min-w-0 items-center"
       >
         {hidden}
@@ -490,8 +540,9 @@ export function UnifiedSearchFilter({
         </div>
       </Form>
 
-      {open && (
-        <div className="glass-pop absolute right-0 z-30 mt-2 flex max-h-[62dvh] w-full min-w-[288px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-panel lg:w-[336px]">
+      <Presence show={open} enter="anim-search-drop-in" exit="anim-search-drop-out" duration={200}>
+        <div className="absolute right-0 top-full z-30 w-full min-w-[288px] max-w-[calc(100vw-2rem)] lg:w-[336px]">
+          <div className="glass-pop flex max-h-[62dvh] flex-col overflow-hidden rounded-panel">
           {trimmed && (
             <button
               type="button"
@@ -584,8 +635,9 @@ export function UnifiedSearchFilter({
               </button>
             </div>
           )}
+          </div>
         </div>
-      )}
+      </Presence>
 
       {selected.length > 0 && !open && (
         <span className="sr-only">已选 {selected.length} 个信源：{selectedSourceChips(orgs, selected).map((c) => c.label).join("、")}</span>
