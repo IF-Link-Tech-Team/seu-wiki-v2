@@ -18,6 +18,7 @@ import type { PoolResponse, SiteStats } from "@aihot/contracts/site";
 import { CATEGORY_LABELS, type CategoryKey } from "@aihot/contracts/taxonomy";
 import { apiGet, loadOr404, queryString } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
+import { IconArrowRight } from "../components/icons";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const [pool, stats] = await Promise.all([
@@ -74,7 +75,7 @@ export default function Plaza() {
           <HStack gap={3} wrap="wrap">
             <Button variant="primary" size="lg" label="浏览信息广场" href="#plaza-feed" />
             <Button variant="secondary" size="lg" label="生存指南" href="/handbook" />
-            <Button variant="ghost" size="lg" label="进入完整精选" href="/" />
+            <Button variant="secondary" size="lg" label="进入完整精选" endContent={<IconArrowRight size={15} />} href="/" />
           </HStack>
 
           <Divider />

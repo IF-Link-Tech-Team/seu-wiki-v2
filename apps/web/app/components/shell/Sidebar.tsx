@@ -1,8 +1,10 @@
 import { SITE } from "@aihot/industry/site";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
+import type { SiteUrls } from "../../lib/site-directory.server";
 import { Wordmark } from "../Logo";
 import { useChangelogSeen } from "../../lib/local-state";
+import { EcosystemSwitcher } from "./EcosystemSwitcher";
 import { SIDEBAR, tabIsActive, type NavItem } from "./nav";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { AccountEntry } from "../../features/member/AccountEntry";
@@ -40,14 +42,25 @@ function SideLink({ item, dot }: { item: NavItem; dot: boolean }) {
   );
 }
 
-export function Sidebar({ changelogVersion, memberAuth = false }: { changelogVersion: string | null; memberAuth?: boolean }) {
+export function Sidebar({
+  changelogVersion,
+  memberAuth = false,
+  siteUrls,
+}: {
+  changelogVersion: string | null;
+  memberAuth?: boolean;
+  siteUrls?: SiteUrls;
+}) {
   const dot = useChangelogDot(changelogVersion);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[192px] shrink-0 flex-col overflow-hidden border-r border-line bg-sidebar text-ink lg:flex">
+    <aside className="sticky top-0 z-40 hidden h-dvh w-[192px] shrink-0 flex-col overflow-visible border-r border-line bg-sidebar text-ink lg:flex">
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-5">
-        <Link to="/" className="mb-3 flex h-[44px] items-center px-1.5" aria-label={`${SITE.name} 首页`}>
-          <Wordmark size={22} />
-        </Link>
+        <div className="mb-3 flex h-[44px] items-center justify-between gap-1 pl-1.5 pr-0.5">
+          <Link to="/" className="flex min-w-0 items-center" aria-label={`${SITE.name} 首页`}>
+            <Wordmark size={21} />
+          </Link>
+          <EcosystemSwitcher siteUrls={siteUrls} />
+        </div>
         <nav className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 scrollbar-none" aria-label="主导航">
           {SIDEBAR.map((section) => (
             <div key={section.title}>

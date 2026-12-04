@@ -491,10 +491,11 @@ test("official nav switches inside 信息广场 with standalone topbar button an
   assert.equal(res.headers.get("Cache-Control"), "public, max-age=300, s-maxage=300, must-revalidate");
   const html = await res.text();
   const { document } = parseHTML(html);
-  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
+  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/nav");
   assert.equal(document.querySelector('nav[aria-label="底部导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
   assert.ok(document.querySelector('header a[href="/nav"][aria-current="page"]'), "官网导航 button shows active state on /nav");
   assert.equal(document.querySelector('nav[aria-label="筛选"] a[aria-current="page"]'), null, "CategoryTabs has no active tab on /nav");
+  assert.equal(document.querySelectorAll("main [data-reveal]").length, 0, "/nav cards render without scroll-reveal opacity trap");
 
   for (const script of document.querySelectorAll("script")) script.remove();
   const visibleText = document.body.textContent ?? "";
@@ -540,4 +541,17 @@ test("Astryx Neutral theme unifies /plaza and public routes in default light mod
     assert.ok(pageDoc.querySelector('[data-astryx-theme="neutral"]'), `${path} renders neutral theme`);
     assert.doesNotMatch(pageHtml, /glass-on-forest|editorial-banner/, `${path} has no legacy forest classes`);
   }
+
+  const anonSession = await fetch(`${origin}/account/session`);
+  assert.equal(anonSession.status, 200);
+  assert.match(anonSession.headers.get("cache-control") ?? "", /private.*no-store/);
+  assert.deepEqual(await anonSession.json(), { authenticated: false, member: null });
+
+  const authedSession = await fetch(`${origin}/account/session`, { headers: { cookie: "seuwiki_member=test-member" } });
+  assert.equal(authedSession.status, 200);
+  assert.match(authedSession.headers.get("cache-control") ?? "", /private.*no-store/);
+  assert.deepEqual(await authedSession.json(), {
+    authenticated: true,
+    member: { name: "测试同学", email: "test@seu.edu.cn" },
+  });
 });

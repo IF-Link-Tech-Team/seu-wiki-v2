@@ -43,6 +43,7 @@ export default [
   route("feedback", "routes/feedback.tsx"),
   route("more", "routes/more.tsx"),
   route("account", "routes/account.tsx"),
+  route("account/session", "routes/account-session.ts"),
   route("starred", "routes/starred.tsx"),
   route("agent", "routes/agent.tsx"),
   route("admin/login", "routes/admin-login.tsx"),

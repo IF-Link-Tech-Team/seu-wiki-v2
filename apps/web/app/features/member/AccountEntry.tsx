@@ -14,10 +14,15 @@ export function useMemberState(enabled: boolean): MemberState {
   const [state, setState] = useState<MemberState>({ kind: "loading" });
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/member/me", { cache: "no-store", credentials: "same-origin" });
-      if (res.status === 401) return setState({ kind: "anonymous" });
+      const res = await fetch("/account/session", { cache: "no-store", credentials: "same-origin" });
       if (!res.ok) return setState({ kind: "unavailable" });
-      const data = (await res.json()) as { member: { name: string | null; email: string | null } };
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        unavailable?: boolean;
+        member?: { name: string | null; email: string | null } | null;
+      };
+      if (data.unavailable) return setState({ kind: "unavailable" });
+      if (!data.authenticated || !data.member) return setState({ kind: "anonymous" });
       setState({ kind: "member", name: data.member.name ?? data.member.email ?? "已登录" });
     } catch {
       setState({ kind: "unavailable" });

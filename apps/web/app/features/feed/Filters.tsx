@@ -46,7 +46,7 @@ export function CategoryTabs({ active, layoutId, size = "sm", className = "" }: 
     ...CATEGORY_TAB_KEYS.map((k) => ({ key: k, label: CATEGORY_TAB_LABELS[k], to: scopeTab({ category: k, channel: null }) })),
     { key: "all", label: "全部", to: hrefWith("/all", params, { channel: null, category: null, tag: null, tab: null, type: null, search: null }) },
   ];
-  return <PillTabs items={items} active={active} size={size} layoutId={layoutId} label="筛选" revealActive={active !== "all" && active !== "nav"} className={`lg:[scrollbar-color:var(--line-strong)_transparent] lg:[scrollbar-width:thin] ${className}`} />;
+  return <PillTabs items={items} active={active} size={size} layoutId={layoutId} label="筛选" revealActive={active !== "all" && active !== "nav"} scrollAffordance className={className} />;
 }
 
 /** 面板里的一行栏目：点一下选中这组信源，再点取消。 */

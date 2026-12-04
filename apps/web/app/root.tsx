@@ -6,7 +6,7 @@ import {
   isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useNavigation, useRouteError, useRouteLoaderData,
   type ShouldRevalidateFunction,
 } from "react-router";
-import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Sidebar } from "./components/shell/Sidebar";
@@ -14,9 +14,9 @@ import { MobileTabBar } from "./components/shell/MobileTabBar";
 import { BackToTop, NavigationProgress } from "./components/shell/Chrome";
 import { RingMark } from "./components/Logo";
 import { buttonClass } from "./components/ui/Controls";
-import { THEME_BOOT_SCRIPT, useThemePreference } from "./lib/local-state";
+import { applyDocumentTheme, THEME_BOOT_SCRIPT, useThemePreference, writeThemeCookie } from "./lib/local-state";
 import { apiGet } from "./lib/api.server";
-import { getSiteDirectory } from "./lib/site-directory.server";
+import { getSiteDirectory, type SiteUrls } from "./lib/site-directory.server";
 import { useHydratedFlag } from "./lib/hydration";
 import { useScrollReveal } from "./lib/scroll-reveal";
 
@@ -33,6 +33,7 @@ interface SiteMeta {
   memberAuth?: boolean;
   umamiOrigin?: string;
   siteDomains?: string;
+  siteUrls?: SiteUrls;
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -41,9 +42,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const siteDomains = env === "offline" ? new URL(urls.seu).host : "seu.wiki,www.seu.wiki";
   try {
     const meta = await apiGet<SiteMeta>("/api/site/meta", { signal: request.signal });
-    return { ...meta, umamiOrigin, siteDomains } satisfies SiteMeta;
+    return { ...meta, umamiOrigin, siteDomains, siteUrls: urls } satisfies SiteMeta;
   } catch {
-    return { changelogVersion: null, umamiOrigin, siteDomains } satisfies SiteMeta;
+    return { changelogVersion: null, umamiOrigin, siteDomains, siteUrls: urls } satisfies SiteMeta;
   }
 }
 
@@ -87,7 +88,17 @@ export function meta({ error }: Route.MetaArgs) {
 }
 
 /** Sidebar, main column and phone tab bar around a page (or an error). */
-function SiteShell({ changelogVersion, memberAuth = false, children }: { changelogVersion: string | null; memberAuth?: boolean; children: ReactNode }) {
+function SiteShell({
+  changelogVersion,
+  memberAuth = false,
+  siteUrls,
+  children,
+}: {
+  changelogVersion: string | null;
+  memberAuth?: boolean;
+  siteUrls?: SiteUrls;
+  children: ReactNode;
+}) {
   const navigation = useNavigation();
   useScrollReveal();
   return (
@@ -96,7 +107,7 @@ function SiteShell({ changelogVersion, memberAuth = false, children }: { changel
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-3 focus:py-2">
         跳到正文
       </a>
-      <Sidebar changelogVersion={changelogVersion} memberAuth={memberAuth} />
+      <Sidebar changelogVersion={changelogVersion} memberAuth={memberAuth} siteUrls={siteUrls} />
       {/* Mobile shell (≤ 960px): one centred column, the tab bar below. Desktop: the page fills the main area
           up to the list width (--page-max-wide), centred beyond it. */}
       <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-[72px] lg:pt-6">
@@ -136,7 +147,12 @@ function useResolvedMode(): "light" | "dark" {
 }
 
 function AstryxProviders({ children }: { children: ReactNode }) {
+  const pref = useThemePreference();
   const mode = useResolvedMode();
+  useEffect(() => {
+    applyDocumentTheme(mode);
+    if (pref === "system") writeThemeCookie(mode);
+  }, [mode, pref]);
   return (
     <Theme theme={neutralTheme} mode={mode}>
       <LinkProvider component={AstryxRouterLink}>{children}</LinkProvider>
@@ -158,7 +174,7 @@ export default function App() {
   }
   return (
     <AstryxProviders>
-      <SiteShell changelogVersion={meta.changelogVersion} memberAuth={meta.memberAuth}>
+      <SiteShell changelogVersion={meta.changelogVersion} memberAuth={meta.memberAuth} siteUrls={meta.siteUrls}>
         <Outlet />
       </SiteShell>
     </AstryxProviders>
@@ -197,7 +213,7 @@ export function ErrorBoundary() {
   }
   return (
     <AstryxProviders>
-      <SiteShell changelogVersion={site?.changelogVersion ?? null}>{body}</SiteShell>
+      <SiteShell changelogVersion={site?.changelogVersion ?? null} siteUrls={site?.siteUrls}>{body}</SiteShell>
     </AstryxProviders>
   );
 }
