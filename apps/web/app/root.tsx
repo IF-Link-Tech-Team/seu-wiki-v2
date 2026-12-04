@@ -16,6 +16,7 @@ import { RingMark } from "./components/Logo";
 import { buttonClass } from "./components/ui/Controls";
 import { THEME_BOOT_SCRIPT, useThemePreference } from "./lib/local-state";
 import { apiGet } from "./lib/api.server";
+import { getSiteDirectory } from "./lib/site-directory.server";
 import { useHydratedFlag } from "./lib/hydration";
 import { useScrollReveal } from "./lib/scroll-reveal";
 
@@ -30,19 +31,28 @@ export const links: Route.LinksFunction = () => [
 interface SiteMeta {
   changelogVersion: string | null;
   memberAuth?: boolean;
+  umamiOrigin?: string;
+  siteDomains?: string;
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const { env, urls } = await getSiteDirectory();
+  const umamiOrigin = urls.umami;
+  const siteDomains = env === "offline" ? new URL(urls.seu).host : "seu.wiki,www.seu.wiki";
   try {
-    return await apiGet<SiteMeta>("/api/site/meta", { signal: request.signal });
+    const meta = await apiGet<SiteMeta>("/api/site/meta", { signal: request.signal });
+    return { ...meta, umamiOrigin, siteDomains } satisfies SiteMeta;
   } catch {
-    return { changelogVersion: null } satisfies SiteMeta;
+    return { changelogVersion: null, umamiOrigin, siteDomains } satisfies SiteMeta;
   }
 }
 
 export const shouldRevalidate: ShouldRevalidateFunction = () => false;
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const rootData = useRouteLoaderData<typeof loader>("root");
+  const umamiOrigin = rootData?.umamiOrigin ?? "https://umami.iflink.tech";
+  const siteDomains = rootData?.siteDomains ?? "seu.wiki,www.seu.wiki";
   return (
     <html lang={SITE.locale} data-theme="light" suppressHydrationWarning>
       <head>
@@ -53,9 +63,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script
           defer
-          src="https://umami.iflink.tech/script.js"
+          src={`${umamiOrigin}/script.js`}
           data-website-id="1b53b854-a92d-44c6-8b4b-e338a223822d"
-          data-domains="seu.wiki,www.seu.wiki"
+          data-domains={siteDomains}
         />
         <Meta />
         <Links />

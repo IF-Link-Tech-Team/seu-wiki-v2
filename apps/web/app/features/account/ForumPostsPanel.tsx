@@ -118,13 +118,20 @@ export function ForumPostsPanel({
   }
 
   const profileUrl = viewer?.username ? `${forumBase}/u/${encodeURIComponent(viewer.username)}` : forumBase;
+  const forumHost = (() => {
+    try {
+      return new URL(forumBase).host;
+    } catch {
+      return "forum.seu.wiki";
+    }
+  })();
 
   return (
     <div className="space-y-5">
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h2 className="text-[15.5px] font-semibold text-ink">经验论坛创作与管理</h2>
-          <p className="mt-1 text-[13px] text-ink-3">发帖、编辑/删除历史帖子与查看完整评论记录均在经验论坛（forum.seu.wiki）完成。</p>
+          <p className="mt-1 text-[13px] text-ink-3">发帖、编辑/删除历史帖子与查看完整评论记录均在经验论坛（{forumHost}）完成。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -166,7 +173,7 @@ export function ForumPostsPanel({
           <p className="mt-3 text-[13px] text-ink-4">正在加载论坛互动消息…</p>
         ) : status === "unauthorized" ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3.5 text-[13px] text-ink-3">
-            <span>主站已登录，但论坛（forum.seu.wiki）会话尚未同步。点右侧打开论坛确认一次即可在此看到评论和回复。</span>
+            <span>主站已登录，但论坛（{forumHost}）会话尚未同步。点右侧打开论坛确认一次即可在此看到评论和回复。</span>
             <a href={forumBase} className="font-medium text-accent hover:text-accent-ink">
               同步论坛登录态 →
             </a>

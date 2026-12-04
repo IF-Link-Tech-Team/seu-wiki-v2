@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { data as withHeaders, Link, useLoaderData, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/experience-forum";
 import type { loader as rootLoader } from "../root";
-import { FORUM_BASE, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
+import { getForumPublicBase, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 import { PillTabs } from "../components/ui/Tabs";
 import { ForumPostList, LoadMoreHot } from "../features/forum/ForumPostList";
@@ -14,8 +14,11 @@ import { accountLoginHref } from "../features/member/member-return";
 
 export async function loader({ request }: Route.LoaderArgs) {
   try {
-    const hot = await forumGet<ForumHotPage>("/api/posts?sort=hot&limit=20", { signal: request.signal });
-    return withHeaders({ hot, forumBase: FORUM_BASE }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
+    const [hot, forumBase] = await Promise.all([
+      forumGet<ForumHotPage>("/api/posts?sort=hot&limit=20", { signal: request.signal }),
+      getForumPublicBase(),
+    ]);
+    return withHeaders({ hot, forumBase }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
   } catch (error) {
     if (error instanceof ForumError) throw withHeaders({ message: "unavailable" }, { status: 503 });
     throw error;

@@ -12,7 +12,7 @@ import { OptimizedOnboarding } from "../features/subscription/OptimizedOnboardin
 import { ProfileDialog } from "../features/subscription/ProfileDialog";
 import { SubscriptionProfileSummary } from "../features/subscription/SubscriptionProfileSummary";
 import { apiGet, ApiError } from "../lib/api.server";
-import { FORUM_BASE } from "../lib/forum.server";
+import { getForumPublicBase } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 
 type AccountTab = "subscription" | "starred" | "posts";
@@ -87,6 +87,8 @@ export async function loader({ request }: { request: Request }) {
     }
   }
 
+  const forumBase = await getForumPublicBase();
+
   return {
     member,
     csrf,
@@ -96,7 +98,7 @@ export async function loader({ request }: { request: Request }) {
     profile,
     revision,
     subscriptionUnavailable,
-    forumBase: FORUM_BASE,
+    forumBase,
     initialTab,
     from,
     redirectTarget,

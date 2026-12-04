@@ -2,8 +2,24 @@
 // 公开读（热榜、手册）由 SSR 经服务端拉取；关注流带用户身份，由浏览器直连论坛（凭同源站
 // cookie + 论坛侧 CORS 白名单）。发帖/评论等生产场景一律跳论坛完成。
 
-/** 论坛站点根地址（也用于外链：帖子详情、发帖页、登录引导）。 */
-export const FORUM_BASE = (process.env.FORUM_API_BASE || "https://forum.seu.wiki").replace(/\/+$/, "");
+import { getFallbackSiteUrls, getSiteDirectory } from "./site-directory.server";
+
+/** 论坛站点根地址同步兜底（用于无异步上下文场景）。 */
+export const FORUM_BASE = (process.env.FORUM_API_BASE || getFallbackSiteUrls().seuForum).replace(/\/+$/, "");
+
+/** 解析面向浏览器的论坛公开根地址（优先环境变量，否则读取 IF.Platform 路由目录）。 */
+export async function getForumPublicBase(): Promise<string> {
+  const explicit = process.env.FORUM_API_BASE?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const { urls } = await getSiteDirectory();
+  return urls.seuForum;
+}
+
+async function getForumFetchBase(): Promise<string> {
+  const internal = process.env.FORUM_INTERNAL_URL?.trim();
+  if (internal) return internal.replace(/\/+$/, "");
+  return getForumPublicBase();
+}
 
 export class ForumError extends Error {
   readonly status: number;
@@ -15,7 +31,8 @@ export class ForumError extends Error {
 
 /** 服务端拉论坛公开读 API；非 2xx 抛 ForumError（404 由调用方转成页面 404，其余 503）。 */
 export async function forumGet<T>(path: string, init?: { signal?: AbortSignal }): Promise<T> {
-  const res = await fetch(`${FORUM_BASE}${path}`, {
+  const base = await getForumFetchBase();
+  const res = await fetch(`${base}${path}`, {
     headers: { accept: "application/json" },
     signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000),
   });
