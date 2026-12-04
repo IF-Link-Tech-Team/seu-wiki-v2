@@ -82,7 +82,8 @@
   --breakpoint-2xl: 1536px;
 }
 
-:root {
+:root,
+[data-theme="light"] {
   /* Page widths follow the screen's shape. Lists fill the screen up to 21:9
      and centre beyond it (32:9); reading pages fill a 16:9 screen and centre on wider ones. A browser
      window is shorter than its screen (tabs, address bar), so a 16:9 screen gives a window of about 2:1
@@ -91,6 +92,12 @@
   --page-max-reading: max(1100px, calc(200dvh - 236px));
   --font-sans: Figtree, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   color-scheme: light;
+  --if-signal: #15803d;
+  --if-signal-soft: rgba(21, 128, 61, 0.1);
+  --if-signal-border: rgba(21, 128, 61, 0.24);
+  --if-signal-glow: rgba(21, 128, 61, 0.055);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 18px -8px rgba(0, 0, 0, 0.06);
+  --card-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.05), 0 12px 26px -10px rgba(0, 0, 0, 0.1);
   --bg: #f1f1f1;
   --bg-sunk: #e8e8e8;
   --bg-muted: #e2e2e2;
@@ -187,6 +194,12 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+  --if-signal: #b1fa63;
+  --if-signal-soft: rgba(177, 250, 99, 0.12);
+  --if-signal-border: rgba(177, 250, 99, 0.28);
+  --if-signal-glow: rgba(177, 250, 99, 0.065);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 14px 32px -14px rgba(0, 0, 0, 0.65);
   --bg: #1b1b1b;
   --bg-sunk: #141414;
   --bg-muted: #262626;
@@ -294,6 +307,9 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
+  }
+  h1, h2 {
+    text-wrap: balance;
   }
   ::selection {
     background: var(--selection);
@@ -465,6 +481,30 @@
     border-bottom: 1px solid var(--line);
     padding-bottom: 1rem;
   }
+  .if-signal-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 9999px;
+    background: var(--if-signal);
+    box-shadow: 0 0 0 2.5px var(--if-signal-soft);
+  }
+  .plaza-hero {
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+    background-image:
+      radial-gradient(ellipse 72% 58% at 100% 0%, var(--if-signal-glow), transparent 70%),
+      radial-gradient(circle, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    background-position: 0 0, 10px 10px;
+  }
+  [data-theme="dark"] .plaza-hero {
+    background-image:
+      radial-gradient(ellipse 72% 58% at 100% 0%, var(--if-signal-glow), transparent 70%),
+      radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
+  }
 }
 
 /* Where the browser can animate to an auto height, disclosures open and close smoothly. */
@@ -497,7 +537,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--card-shadow);
 }
 /* The well: a quiet sunk panel for what navigates or annotates rather than reads (the report's 报眼,
    the hot lead's heat panel, notes on about and feedback). Radius is set where it is used. */
@@ -511,15 +551,15 @@
 @utility card-hover {
   cursor: pointer;
   transition:
-    transform 120ms ease-out,
-    box-shadow 120ms ease-out,
-    background-color 120ms ease-out,
-    border-color 120ms ease-out;
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
   &:hover {
     transform: translateY(-1.5px);
     background-color: var(--surface-hover);
     border-color: var(--line-strong);
-    box-shadow: var(--shadow-card-hover);
+    box-shadow: var(--card-shadow-hover);
   }
 }
 

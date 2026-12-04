@@ -37,7 +37,12 @@ function SideLink({ item, dot }: { item: NavItem; dot: boolean }) {
         <Icon size={16} />
       </span>
       <span className="min-w-0 truncate">{item.label}</span>
-      {dot && item.changelog && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-hot" aria-label="有新的更新" />}
+      {(isActive || (dot && item.changelog)) && (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {dot && item.changelog && <span className="size-1.5 rounded-full bg-hot" aria-label="有新的更新" />}
+          {isActive && <span className="if-signal-dot" aria-hidden="true" />}
+        </span>
+      )}
     </Link>
   );
 }

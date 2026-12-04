@@ -33,10 +33,10 @@ function SiteCard({ site }: { site: OfficialSite }) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="card card-hover group flex h-full flex-col justify-center gap-1.5 px-4 py-3.5 hover:border-accent/40"
+      className="card card-hover group flex h-full flex-col justify-between gap-2.5 px-4 py-3.5"
     >
       <div className="flex items-center gap-2">
-        <span className="min-w-0 truncate text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+        <span className="min-w-0 truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink transition-colors duration-200 group-hover:text-accent">
           {site.name}
         </span>
         {site.networkTag === "campus" && (
@@ -51,12 +51,14 @@ function SiteCard({ site }: { site: OfficialSite }) {
         )}
         <IconArrowUpRight
           size={15}
-          className="ml-auto shrink-0 text-ink-4 transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+          className="ml-auto shrink-0 text-ink-4 transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px] group-hover:text-ink"
         />
       </div>
-      <span className="mono truncate text-[12px] text-ink-4 transition-colors group-hover:text-accent">
-        {site.host}
-      </span>
+      <div className="flex items-center">
+        <span className="mono inline-flex max-w-full truncate rounded-mark border border-line-soft bg-bg-sunk/80 px-2 py-0.5 text-[11.5px] leading-snug text-ink-3 transition-colors duration-200 group-hover:border-line-strong group-hover:text-ink">
+          {site.host}
+        </span>
+      </div>
     </a>
   );
 }

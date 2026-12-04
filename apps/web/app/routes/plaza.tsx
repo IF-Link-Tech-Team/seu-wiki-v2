@@ -51,17 +51,20 @@ export default function Plaza() {
   const { pool, stats } = useLoaderData<typeof loader>();
   const items = pool.items.slice(0, 6);
   const figures = [
-    ["收录动态", stats ? stats.items.toLocaleString("en-US") : "—"],
-    ["信源", stats ? String(stats.sources) : "—"],
-    ["今日更新", stats ? String(stats.day.collected) : "—"],
+    ["收录动态", stats ? stats.items.toLocaleString("en-US") : "—", "ENTRIES"],
+    ["信源", stats ? String(stats.sources) : "—", "SOURCES"],
+    ["今日更新", stats ? String(stats.day.collected) : "—", "TODAY"],
   ] as const;
 
   return (
     <VStack gap={6} className="pb-10 pt-4 lg:pt-0">
-      <Card padding={6}>
-        <VStack gap={4}>
+      <Card padding={6} className="plaza-hero">
+        <VStack gap={4} className="relative z-10">
           <HStack gap={2} align="center" wrap="wrap">
-            <Badge variant="neutral" label="SEU WIKI · 东南大学信息站" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--if-signal-border)] bg-surface/90 px-3 py-1 text-[11.5px] font-medium tracking-[0.05em] text-ink-2 backdrop-blur-[2px]">
+              <span className="if-signal-dot" aria-hidden="true" />
+              <span className="mono">SEU WIKI · 东南大学信息站</span>
+            </span>
           </HStack>
 
           <Heading level={1} type="display-2" weight="bold">
@@ -81,17 +84,23 @@ export default function Plaza() {
           <Divider />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {figures.map(([label, value]) => (
-              <Card key={label} variant="muted" padding={4}>
-                <VStack gap={1}>
+            {figures.map(([label, value, code]) => (
+              <div
+                key={label}
+                className="flex flex-col gap-1.5 rounded-card border border-line bg-surface/90 px-4 py-3.5 shadow-[var(--card-shadow)] backdrop-blur-[2px]"
+              >
+                <div className="flex items-center justify-between gap-2">
                   <Text type="supporting" color="secondary">
                     {label}
                   </Text>
-                  <Text type="display-3" weight="bold" hasTabularNumbers>
-                    {value}
-                  </Text>
-                </VStack>
-              </Card>
+                  <span className="mono text-[10.5px] uppercase tracking-[0.08em] text-ink-4">
+                    {code}
+                  </span>
+                </div>
+                <Text type="display-3" weight="bold" hasTabularNumbers className="num tracking-[-0.03em]">
+                  {value}
+                </Text>
+              </div>
             ))}
           </div>
         </VStack>
