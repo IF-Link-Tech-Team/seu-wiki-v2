@@ -13,7 +13,7 @@
     "@aihot/industry": "*",
     "@react-router/node": "8.5.3",
     "isbot": "5.2.3",
-    "motion": "13.4.4",
+    "motion": "14.14.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "8.5.3"
