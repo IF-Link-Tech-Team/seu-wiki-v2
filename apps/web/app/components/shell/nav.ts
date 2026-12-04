@@ -1,7 +1,7 @@
 // Site navigation, one place for the desktop sidebar, the mobile tab bar and the mobile "更多" page.
 import type { ReactNode } from "react";
 import {
-  IconApps, IconBolt, IconBook, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
+  IconApps, IconBolt, IconBook, IconCompass, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
 } from "../icons";
 
 export interface NavItem {
@@ -31,7 +31,10 @@ const MODULES: NavItem[] = [
 export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "内容",
-    items: MODULES,
+    items: [
+      ...MODULES,
+      { to: "/plaza", label: "广场导览", icon: IconCompass },
+    ],
   },
   {
     title: "更多",
@@ -45,7 +48,12 @@ export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
 ];
 
 export const TABBAR: NavItem[] = [
-  ...MODULES,
+  {
+    ...MODULES[0],
+    also: [...(MODULES[0].also ?? []), "/plaza"],
+  },
+  MODULES[1],
+  MODULES[2],
   { to: "/more", label: "更多", icon: IconApps, changelog: true },
 ];
 

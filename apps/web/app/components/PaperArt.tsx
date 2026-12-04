@@ -108,29 +108,15 @@ export function SidebarPaperArt({ className = "" }: { className?: string }) {
   );
 }
 
-/** Bold cut-paper empty state illustration: layered ink-green & cream open chronicle + ochre ginkgo leaf. */
+/** Neutral empty state illustration: clean monochrome open chronicle using semantic tokens. */
 export function EmptyPaperArt({ className = "" }: { className?: string }) {
-  const id = useId();
   return (
     <svg width="112" height="86" viewBox="0 0 112 86" fill="none" aria-hidden="true" className={`shrink-0 select-none ${className}`}>
-      <defs>
-        <filter id={`${id}-s`} x="-10%" y="-10%" width="125%" height="135%">
-          <feDropShadow dx="0" dy="3" stdDeviation="2.6" floodColor="#0c3629" floodOpacity="0.16" />
-        </filter>
-      </defs>
-      {/* Back ink-green oval plate */}
-      <ellipse cx="56" cy="46" rx="44" ry="30" fill="#0E5240" fillOpacity="0.11" />
-      {/* Warm ochre paper fan behind book */}
-      <g filter={`url(#${id}-s)`}>
-        <circle cx="78" cy="24" r="14" fill="#E6C36B" />
-        <path d="M20 28C32 23 45 24 56 30V70C45 65 32 64 20 68V28Z" fill="#FBF7EC" stroke="#D8CEB6" strokeWidth="1.2" strokeLinejoin="round" />
-        <path d="M92 28C80 23 67 24 56 30V70C67 65 80 64 92 68V28Z" fill="#EFE9D8" stroke="#D8CEB6" strokeWidth="1.2" strokeLinejoin="round" />
-      </g>
-      {/* Pale celadon ribbon bookmark */}
-      <path d="M68 25V53L73.5 48.5L79 53V24.5" fill="#4D957A" />
-      {/* Cut-paper green leaf on left page */}
-      <path d="M30 50C33 39 41 34 49 34C47 43 40 49 30 50Z" fill="#6BB296" />
-      <path d="M27 58H46" stroke="#B7AD95" strokeWidth="1.6" strokeLinecap="round" />
+      <ellipse cx="56" cy="46" rx="44" ry="30" fill="var(--ink)" fillOpacity="0.05" />
+      <path d="M20 28C32 23 45 24 56 30V70C45 65 32 64 20 68V28Z" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M92 28C80 23 67 24 56 30V70C67 65 80 64 92 68V28Z" fill="var(--surface-2)" stroke="var(--line-strong)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M68 25V53L73.5 48.5L79 53V24.5" fill="var(--accent)" fillOpacity="0.85" />
+      <path d="M27 42H46M27 50H42M27 58H46" stroke="var(--line-strong)" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

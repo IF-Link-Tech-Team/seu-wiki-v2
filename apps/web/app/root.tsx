@@ -1,10 +1,12 @@
+import { LinkProvider, Theme } from "@astryxdesign/core";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { titled } from "./lib/seo";
 import { SITE } from "@aihot/industry/site";
 import {
   isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useNavigation, useRouteError, useRouteLoaderData,
   type ShouldRevalidateFunction,
 } from "react-router";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Sidebar } from "./components/shell/Sidebar";
@@ -12,7 +14,7 @@ import { MobileTabBar } from "./components/shell/MobileTabBar";
 import { BackToTop, NavigationProgress } from "./components/shell/Chrome";
 import { RingMark } from "./components/Logo";
 import { buttonClass } from "./components/ui/Controls";
-import { THEME_BOOT_SCRIPT } from "./lib/local-state";
+import { THEME_BOOT_SCRIPT, useThemePreference } from "./lib/local-state";
 import { apiGet } from "./lib/api.server";
 import { useHydratedFlag } from "./lib/hydration";
 import { useScrollReveal } from "./lib/scroll-reveal";
@@ -42,12 +44,12 @@ export const shouldRevalidate: ShouldRevalidateFunction = () => false;
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={SITE.locale} suppressHydrationWarning>
+    <html lang={SITE.locale} data-theme="light" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f6f1" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e100f" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1f1f1" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1b1b" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script
           defer
@@ -96,16 +98,60 @@ function SiteShell({ changelogVersion, memberAuth = false, children }: { changel
   );
 }
 
+function AstryxRouterLink({ to, href, ...props }: ComponentProps<typeof Link> & { href?: string }) {
+  const dest = typeof to === "string" ? to : (href ?? "/");
+  if (/^(?:https?:|mailto:|tel:|#)/i.test(dest)) {
+    return <a href={dest} {...(props as ComponentProps<"a">)} />;
+  }
+  return <Link to={to ?? href ?? "/"} {...props} />;
+}
+
+function subscribeSystemTheme(cb: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function useResolvedMode(): "light" | "dark" {
+  const pref = useThemePreference();
+  const systemDark = useSyncExternalStore(
+    subscribeSystemTheme,
+    () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)").matches : false),
+    () => false,
+  );
+  if (pref === "dark") return "dark";
+  if (pref === "system") return systemDark ? "dark" : "light";
+  return "light";
+}
+
+function AstryxProviders({ children }: { children: ReactNode }) {
+  const mode = useResolvedMode();
+  return (
+    <Theme theme={neutralTheme} mode={mode}>
+      <LinkProvider component={AstryxRouterLink}>{children}</LinkProvider>
+    </Theme>
+  );
+}
+
 export default function App() {
   const meta = useLoaderData<typeof loader>();
   useHydratedFlag();
   const { pathname } = useLocation();
   // The admin and the org portal have their own chrome.
-  if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/org" || pathname.startsWith("/org/")) return <Outlet />;
+  if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/org" || pathname.startsWith("/org/")) {
+    return (
+      <AstryxProviders>
+        <Outlet />
+      </AstryxProviders>
+    );
+  }
   return (
-    <SiteShell changelogVersion={meta.changelogVersion} memberAuth={meta.memberAuth}>
-      <Outlet />
-    </SiteShell>
+    <AstryxProviders>
+      <SiteShell changelogVersion={meta.changelogVersion} memberAuth={meta.memberAuth}>
+        <Outlet />
+      </SiteShell>
+    </AstryxProviders>
   );
 }
 
@@ -136,6 +182,12 @@ export function ErrorBoundary() {
     </div>
   );
   // Admin errors stay inside the admin's own chrome; the org portal likewise.
-  if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/org" || pathname.startsWith("/org/")) return body;
-  return <SiteShell changelogVersion={site?.changelogVersion ?? null}>{body}</SiteShell>;
+  if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/org" || pathname.startsWith("/org/")) {
+    return <AstryxProviders>{body}</AstryxProviders>;
+  }
+  return (
+    <AstryxProviders>
+      <SiteShell changelogVersion={site?.changelogVersion ?? null}>{body}</SiteShell>
+    </AstryxProviders>
+  );
 }

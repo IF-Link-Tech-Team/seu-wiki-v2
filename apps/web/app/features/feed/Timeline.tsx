@@ -101,7 +101,7 @@ export function TimelineSlot({ children, fresh = false, delay = 0, dataKey }: { 
     >
       <span aria-hidden="true" className="relative hidden lg:block">
         <span className="absolute -bottom-[41px] left-[10.5px] top-[29px] w-[1.5px] bg-accent/20 group-last/slot:hidden" />
-        <span className="absolute left-[7px] top-[25px] size-[8px] rounded-full bg-[#68ae92] shadow-[0_0_0_4px_var(--bg)] transition-transform duration-300 group-hover/slot:scale-[1.2] dark:bg-accent/80" />
+        <span className="absolute left-[7px] top-[25px] size-[8px] rounded-full bg-accent/80 shadow-[0_0_0_4px_var(--bg)] transition-transform duration-300 group-hover/slot:scale-[1.2]" />
       </span>
       {children}
     </li>

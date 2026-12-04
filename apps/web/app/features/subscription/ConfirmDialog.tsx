@@ -70,10 +70,10 @@ export function ConfirmDialog({
           type="button"
           disabled={busy}
           onClick={onConfirm}
-          className={`inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
+          className={`inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold transition-[opacity,background-color] disabled:opacity-40 ${
             danger
-              ? "bg-hot text-white hover:opacity-90"
-              : "bg-accent text-accent-contrast hover:bg-accent-ink"
+              ? "bg-hot text-[var(--color-on-error,#ffffff)] hover:opacity-90"
+              : "bg-accent text-accent-contrast hover:opacity-88"
           }`}
         >
           {busy ? "正在处理…" : confirmLabel}

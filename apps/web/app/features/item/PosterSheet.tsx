@@ -72,7 +72,7 @@ export default function PosterSheet({ id, title, open, onClose }: { id: string; 
             <a
               href={src}
               download={`aihot-${id}.png`}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88"
             >
               <IconDownload size={15} /> 保存图片
             </a>

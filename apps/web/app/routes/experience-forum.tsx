@@ -63,13 +63,13 @@ function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteM
         title="登录后查看关注流"
         action={
           isSiteMember ? (
-            <a href={forumBase} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
+            <a href={forumBase} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88">
               同步论坛登录态
             </a>
           ) : (
             <Link
               to={accountLoginHref({ tab: "posts", from: "forum-following", redirect: "/experience-forum?tab=following" })}
-              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink"
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88"
             >
               前往账户管理登录
             </Link>
@@ -115,7 +115,7 @@ export default function ExperienceForum() {
   const wantsPost = params.get("intent") === "post";
   const setTab = (key: string) => setParams(key === "following" ? { tab: "following" } : {}, { preventScrollReset: true });
   const postLoginHref = accountLoginHref({ tab: "posts", from: "forum-post", redirect: "/experience-forum?intent=post" });
-  const postBtnClass = "inline-flex h-9 shrink-0 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink";
+  const postBtnClass = "inline-flex h-9 shrink-0 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88";
 
   return (
     <div className="pb-6">

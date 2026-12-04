@@ -31,7 +31,7 @@ export default function OrgLogin() {
           />
           {error === "wrong" && <p className="mt-2 text-[12.5px] text-hot">令牌不对，请核对后重试。</p>}
           {error === "too-many" && <p className="mt-2 text-[12.5px] text-hot">尝试太频繁了，请 15 分钟后再试。</p>}
-          <button type="submit" className="mt-4 h-10 w-full rounded-control bg-accent text-[14px] font-medium text-accent-contrast hover:bg-accent-ink">
+          <button type="submit" className="mt-4 h-10 w-full rounded-control bg-accent text-[14px] font-medium text-accent-contrast transition-opacity hover:opacity-88">
             登录
           </button>
           <p className="mt-3 text-center text-[12px] leading-relaxed text-ink-4">令牌由平台管理员在组织入驻时签发；还没有令牌请联系平台。</p>

@@ -104,7 +104,7 @@ export function ForumPostsPanel({
         title="登录后管理你的帖子与互动"
         action={
           configured ? (
-            <a href={signInHref} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
+            <a href={signInHref} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88">
               登录 IF.Link 账号
             </a>
           ) : (
@@ -129,7 +129,7 @@ export function ForumPostsPanel({
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={`${forumBase}/submit-post`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88"
           >
             <IconPen size={14} /> 去发帖
           </a>

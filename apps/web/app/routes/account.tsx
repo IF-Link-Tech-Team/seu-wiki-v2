@@ -200,7 +200,7 @@ export default function AccountPage() {
 
   const displayName = data.member?.name || data.member?.email || "已登录用户";
   const secondaryBtn = "inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
-  const primaryBtn = "inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40";
+  const primaryBtn = "inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast transition-opacity hover:opacity-88 disabled:opacity-40";
   const dangerBtn = "inline-flex min-h-10 items-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40";
 
   return (

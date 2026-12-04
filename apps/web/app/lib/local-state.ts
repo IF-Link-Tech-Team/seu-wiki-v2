@@ -194,13 +194,13 @@ export function markRead(id: string) {
 }
 
 // --- theme ---
-export type ThemePreference = "light" | "dark" | null;
+export type ThemePreference = "light" | "dark" | "system" | null;
 
 export function getThemePreference(): ThemePreference {
   const v = readRaw(KEYS.theme);
-  if (v === "light" || v === "dark") return v;
+  if (v === "light" || v === "dark" || v === "system") return v;
   // Tolerate a JSON-quoted value written by other code paths.
-  if (v === '"light"' || v === '"dark"') return JSON.parse(v);
+  if (v === '"light"' || v === '"dark"' || v === '"system"') return JSON.parse(v);
   return null;
 }
 
@@ -210,16 +210,19 @@ export function setThemePreference(pref: ThemePreference) {
 }
 
 export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
-  if (pref) return pref;
-  try {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  } catch {
-    return "light";
+  if (pref === "light" || pref === "dark") return pref;
+  if (pref === "system") {
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch {
+      return "light";
+    }
   }
+  return "light";
 }
 
-/** Inline script run before paint so the first frame already has the reader's theme. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('${KEYS.theme}');if(t==='"light"'||t==='"dark"')t=JSON.parse(t);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
+/** Inline script run before paint so the first frame already has the reader's theme (defaults to light). */
+export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('${KEYS.theme}');if(t==='"light"'||t==='"dark"'||t==='"system"')t=JSON.parse(t);if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t}catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light'}})();`;
 
 // --- changelog red dot ---
 export function getChangelogSeen(): string | null {
@@ -242,7 +245,7 @@ export interface ExportBundle {
 
 export function exportBundle(): ExportBundle {
   const pref = getThemePreference();
-  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref ?? "auto" };
+  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref === "system" ? "auto" : pref };
 }
 
 export interface ImportReport {

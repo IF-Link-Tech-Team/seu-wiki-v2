@@ -682,7 +682,7 @@ export function OptimizedOnboarding({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmit()}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[0_6px_16px_-6px_rgba(49,126,100,0.45)] transition-colors hover:bg-accent-ink disabled:opacity-45"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[var(--shadow-card)] transition-[opacity,background-color] hover:opacity-88 disabled:opacity-45"
               >
                 {submitting
                   ? "正在保存订阅设置…"

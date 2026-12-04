@@ -70,7 +70,7 @@ function SourceRows({ rows, selected, onToggle }: { rows: SourceRow[]; selected:
 }
 
 /** 信源筛选（学院/部门）：弹出面板一级列单位，点开后二级列单位下的栏目，多选，选中的以可移除的 chip 呈现。搜索时直接列出命中的栏目。 */
-export function SourceFilter({ options, selected, className = "", onForest = false, compact = false, targetPath }: { options: SourceOption[]; selected: string[]; className?: string; onForest?: boolean; compact?: boolean; targetPath?: string }) {
+export function SourceFilter({ options, selected, className = "", compact = false, targetPath }: { options: SourceOption[]; selected: string[]; className?: string; compact?: boolean; targetPath?: string }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeOrg, setActiveOrg] = useState<string | null>(null);
@@ -126,13 +126,9 @@ export function SourceFilter({ options, selected, className = "", onForest = fal
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors ${compact ? "h-[38px] px-3.5 text-[13px]" : "h-11 px-3.5 text-[14px] sm:px-4"} ${
-          onForest
-            ? selected.length
-              ? "bg-[var(--forest-gold)] text-[#163125] shadow-sm"
-              : "glass-on-forest"
-            : selected.length
-              ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-ink)] ring-1 ring-inset ring-[var(--nav-active-border)] shadow-[var(--shadow-thumb)]"
-              : "bg-bg-sunk text-ink-3 ring-1 ring-inset ring-line-soft hover:text-ink hover:ring-line-strong"
+          selected.length
+            ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-ink)] ring-1 ring-inset ring-[var(--nav-active-border)] shadow-[var(--shadow-thumb)]"
+            : "bg-bg-sunk text-ink-3 ring-1 ring-inset ring-line-soft hover:text-ink hover:ring-line-strong"
         }`}
       >
         学院/部门
@@ -258,7 +254,7 @@ function useSlashFocus(ref: React.RefObject<HTMLInputElement | null>) {
 /**
  * Search field (GET /all?q=…). The search page shows a full-width field and submit button on small screens.
  */
-export function SearchField({ action = "/all", defaultValue = "", keep = {}, variant = "track", autoFocus = false, onForest = false, compact = false }: { action?: string; defaultValue?: string; keep?: Record<string, string | null>; variant?: "track" | "bar"; autoFocus?: boolean; onForest?: boolean; compact?: boolean }) {
+export function SearchField({ action = "/all", defaultValue = "", keep = {}, variant = "track", autoFocus = false, compact = false }: { action?: string; defaultValue?: string; keep?: Record<string, string | null>; variant?: "track" | "bar"; autoFocus?: boolean; compact?: boolean }) {
   const [value, setValue] = useState(defaultValue);
   const navigation = useNavigation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -275,7 +271,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
       {hidden}
       <div className="group relative min-w-0 flex-1">
         <label htmlFor="site-search" className="sr-only">搜索标题、摘要与正文</label>
-        <IconSearch size={compact ? 15 : 16} className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${onForest ? "text-[var(--forest-muted)]" : searching ? "text-accent" : "text-ink-4 group-focus-within:text-ink-3"}`} />
+        <IconSearch size={compact ? 15 : 16} className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors ${searching ? "text-accent" : "text-ink-4 group-focus-within:text-ink-3"}`} />
         <input
           ref={inputRef}
           id="site-search"
@@ -286,11 +282,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
           maxLength={200}
           autoComplete="off"
           enterKeyHint="search"
-          className={`w-full rounded-full pl-9 text-base outline-none transition-[background-color,box-shadow,border-color] ${compact ? "h-[38px] lg:text-[13px]" : "h-11 lg:text-sm"} ${
-            onForest
-              ? "glass-on-forest placeholder:text-[var(--forest-muted)] focus:bg-white/20 focus:ring-2 focus:ring-[var(--forest-gold)]/70"
-              : "bg-bg-sunk text-ink ring-1 ring-inset ring-line-soft placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent"
-          } ${value ? "pr-10" : "pr-3 lg:pr-9"}`}
+          className={`w-full rounded-full bg-bg-sunk pl-9 text-base text-ink ring-1 ring-inset ring-line-soft outline-none transition-[background-color,box-shadow,border-color] placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent ${compact ? "h-[38px] lg:text-[13px]" : "h-11 lg:text-sm"} ${value ? "pr-10" : "pr-3 lg:pr-9"}`}
         />
         {value ? (
           <button
@@ -300,12 +292,12 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
               setValue("");
               inputRef.current?.focus();
             }}
-            className={`absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full transition-colors ${onForest ? "text-[var(--forest-muted)] hover:bg-white/15 hover:text-white" : "text-ink-4 hover:bg-bg-sunk hover:text-ink"}`}
+            className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink"
           >
             <IconClose size={15} />
           </button>
         ) : (
-          <kbd className={`mono pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-mark border px-1.5 text-[10.5px] leading-4 lg:block ${onForest ? "border-white/25 bg-white/10 text-[var(--forest-muted)]" : "border-line-strong bg-surface text-ink-4"}`}>/</kbd>
+          <kbd className="mono pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong bg-surface px-1.5 text-[10.5px] leading-4 text-ink-4 lg:block">/</kbd>
         )}
       </div>
       {variant === "bar" && (
@@ -318,12 +310,12 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
 }
 
 /** Mobile home: the search icon at the end of the category row opens search on 全部动态. */
-export function SearchIconLink({ onForest = false }: { onForest?: boolean }) {
+export function SearchIconLink() {
   return (
     <Link
       to="/all?search=1"
       aria-label="搜索"
-      className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-colors ${onForest ? "glass-on-forest" : "bg-bg-sunk text-ink-3 hover:text-ink"}`}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bg-sunk text-ink-3 transition-colors hover:text-ink"
     >
       <IconSearch size={18} />
     </Link>

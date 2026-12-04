@@ -281,7 +281,7 @@ export function SubscriptionFeed({
                   <button
                     type="button"
                     onClick={onEditPreferences}
-                    className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink"
+                    className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-opacity hover:opacity-88"
                   >
                     调整订阅偏好
                   </button>
@@ -418,7 +418,7 @@ function TopicSection({
     >
       <div
         className={`flex items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5 ${
-          other ? "bg-bg-sunk/80 text-ink-2" : "bg-forest/55 text-forest-ink dark:bg-forest/75"
+          other ? "bg-bg-sunk/80 text-ink-2" : "bg-surface-2 text-ink"
         }`}
       >
         <h3 className="min-w-0 break-words text-[14px] font-semibold">{name}</h3>
@@ -730,7 +730,7 @@ function ColumnSettings({
           </button>
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40"
+            className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-opacity hover:opacity-88 disabled:opacity-40"
             disabled={saving}
           >
             {saving ? "正在保存…" : "保存设置"}
