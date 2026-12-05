@@ -152,7 +152,7 @@ export default function ItemPage() {
     { key: "copy", icon: <IconCopy size={15} />, label: "复制链接", onClick: () => void copyLink() },
     ...(item.markdownAvailable ? [{ key: "md", icon: <IconDownload size={15} />, label: "导出 Markdown", short: "Markdown", href: `/items/${item.id}/markdown` }] : []),
   ];
-  const shareButtonClass = "inline-flex h-9 items-center whitespace-nowrap gap-1.5 rounded-control border border-line bg-surface px-3 text-[13px] text-ink-2 transition-colors hover:border-ink-4 hover:text-ink";
+  const shareButtonClass = "inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap gap-1.5 rounded-control border border-line bg-surface px-3 text-[15px] text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-0 md:h-9 md:w-auto md:text-[13px]";
   const shareRow = (className: string, compact = false) => (
     <div className={className}>
       {shareActions.map((a) =>
@@ -255,8 +255,8 @@ export default function ItemPage() {
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-8">
       {item.body && <ReadingProgress />}
 
-      {/* Phones: a sticky bar with back, 收藏, the original, share and more. Desktop puts these in the rails. */}
-      <div className="glass-bar sticky top-0 z-30 -mx-4 flex h-12 items-center gap-1.5 border-b border-line-soft px-4 lg:hidden">
+      {/* Phones & tablets: a sticky bar with back, 收藏, the original, share and more. Desktop puts these in the rails. */}
+      <div className="glass-bar sticky top-0 z-30 -mx-4 flex h-12 items-center gap-1.5 border-b border-line-soft px-4 md:-mx-8 md:px-8 lg:hidden">
         {backButton}
         <span className="flex-1" />
         <StarButton item={item} size={32} />
@@ -268,28 +268,21 @@ export default function ItemPage() {
         </button>
       </div>
 
-      {/* The text on the page in one column; back and the facts in the left rail, actions and notes in the right. */}
+      {/* The text on the page in one column; actions, facts, notes and outline in the right rail on desktop. */}
       <ArticleLayout
-        left={
-          <>
-            {backButton}
-            {facts}
-            {outline}
-          </>
-        }
         right={
           <>
             {actions}
             {shareSection}
-            <div className="2xl:hidden">{facts}</div>
+            {facts}
             {notes}
-            <div className="space-y-8 2xl:hidden">{outline}</div>
+            {outline}
           </>
         }
       >
-        <div className="hidden lg:block 2xl:hidden">{backButton}</div>
-        <article className="pb-6 pt-6 lg:pt-2 2xl:pt-1">
-          <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-3 2xl:hidden ${isX ? "" : "mb-3"}`}>
+        <div className="hidden lg:block">{backButton}</div>
+        <article className="pb-6 pt-6 lg:pt-2">
+          <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-3 ${isX ? "" : "mb-3"}`}>
             <span className="font-semibold text-ink-2">{isX ? item.x!.authorName : item.source.name}</span>
             {isX && <span>· @{item.x!.handle} · X</span>}
             {item.author && !isX && <span>· {item.author}</span>}
@@ -307,25 +300,25 @@ export default function ItemPage() {
               </span>
             )}
           </div>
-          {!isX && <h1 className="text-[26px] font-extrabold leading-[1.32] tracking-[-0.02em] text-ink lg:text-[32px] lg:leading-[1.28] xl:text-[36px] xl:leading-[1.25]">{item.title}</h1>}
-          {!isX && item.originalTitle && <p className="mt-2.5 text-[14px] leading-relaxed text-ink-4">{item.originalTitle}</p>}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {originalButton("h-9 px-4 text-[13.5px]")}
-            <StarButton item={item} size={36} label className="border border-line-strong bg-surface" />
+          {!isX && <h1 className="text-[26px] font-extrabold leading-[1.32] tracking-[-0.02em] text-ink lg:text-[34px] lg:leading-[1.26]">{item.title}</h1>}
+          {!isX && item.originalTitle && <p className="mt-2.5 text-[16px] leading-relaxed text-ink-4 md:text-[14px]">{item.originalTitle}</p>}
+          <div className="mt-4 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+            {originalButton("min-h-11 w-full px-5 text-[16px] md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]")}
+            <StarButton item={item} size={36} label className="w-full border border-line-strong bg-surface md:w-auto" />
             <span className="truncate text-[12.5px] text-ink-4">{hostOf(item.links.original)}</span>
           </div>
 
           {item.summary && (
-            <section className={isX ? "mt-4" : "mt-7 xl:mt-8"}>
+            <section className={isX ? "mt-4" : "mt-7 lg:mt-8"}>
               <div className="mb-2 text-[12px] font-semibold text-accent">{summaryOnly ? "摘要" : "AI 导读"}</div>
-              <p className="text-[18px] leading-[1.7] text-ink xl:text-[20px] xl:leading-[1.7]">{item.summary}</p>
+              <p className="text-[18px] leading-[1.7] text-ink lg:text-[20px] lg:leading-[1.7]">{item.summary}</p>
             </section>
           )}
 
           {item.reason && !summaryOnly && (
             <section className="mt-6 border-t border-line pt-4 lg:hidden">
               <div className="mb-1 text-[12px] font-semibold text-ink-3">推荐理由</div>
-              <p className="text-[15px] leading-[1.75] text-ink-2">{item.reason}</p>
+              <p className="text-[16px] leading-[1.75] text-ink-2 md:text-[15px]">{item.reason}</p>
             </section>
           )}
 
@@ -335,10 +328,10 @@ export default function ItemPage() {
             </div>
           )}
 
-          {summaryOnly && <p className="mt-7 rounded-control bg-bg-sunk px-4 py-3 text-[13.5px] leading-relaxed text-ink-3">应来源方要求，这里只提供摘要与原文入口。完整内容请阅读原文。</p>}
+          {summaryOnly && <p className="mt-7 rounded-control bg-bg-sunk px-4 py-3 text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">应来源方要求，这里只提供摘要与原文入口。完整内容请阅读原文。</p>}
 
           {item.body && bodyHtml && (
-            <section className="mt-9 border-t border-line pt-4 xl:mt-10">
+            <section className="mt-9 border-t border-line pt-4 lg:mt-10">
               <div className="mb-6 flex items-center justify-between gap-3">
                 <span className="text-[12px] text-ink-4">{bodyLabel}</span>
                 {hasTranslation && (
@@ -364,13 +357,13 @@ export default function ItemPage() {
           {isX && item.x!.media.length > 0 && <MediaGallery media={item.x!.media} postUrl={item.links.original} />}
           {isX && item.x!.quoted?.text && <QuotedPost quoted={item.x!.quoted} original={lang === "original"} />}
 
-          <section id="read-original" aria-label="阅读原文与分享" className="mt-10 scroll-mt-16 rounded-card border border-line bg-bg-sunk/60 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              {originalButton("h-10 px-5 text-[14px]")}
-              <StarButton item={item} size={40} label className="border border-line-strong bg-surface" />
+          <section id="read-original" aria-label="阅读原文与分享" className="mt-10 scroll-mt-16 rounded-card border border-line bg-bg-sunk/60 p-4 md:p-5">
+            <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+              {originalButton("min-h-11 w-full px-5 text-[16px] md:min-h-0 md:h-10 md:w-auto md:text-[14px]")}
+              <StarButton item={item} size={40} label className="w-full border border-line-strong bg-surface md:w-auto" />
             </div>
             <div className="mt-4 text-[12px] font-semibold text-ink-3">分享</div>
-            {shareRow("mt-2 flex flex-wrap gap-2")}
+            {shareRow("mt-2 flex flex-col gap-2 md:flex-row md:flex-wrap")}
           </section>
 
           <p className="mt-6 text-[13px] text-ink-4">
@@ -399,7 +392,7 @@ export default function ItemPage() {
               <ul className="divide-y divide-line-soft">
                 {related.map((s) => (
                   <li key={s.publicId}>
-                    <Link to={`/story/${s.publicId}`} className="block py-2.5 text-[14px] text-ink-2 hover:text-accent">
+                    <Link to={`/story/${s.publicId}`} className="block py-2.5 text-[16px] text-ink-2 hover:text-accent md:text-[14px]">
                       {s.title}
                     </Link>
                   </li>

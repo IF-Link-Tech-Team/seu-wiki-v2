@@ -219,7 +219,7 @@ export function TopicBubblePicker({
                     <span aria-hidden="true" className="text-[14px] leading-none">
                       {group.icon}
                     </span>
-                    <span className="mt-1 text-[13px] font-bold leading-snug sm:text-[13.5px]">
+                    <span className="mt-1 text-[13px] font-bold leading-snug md:text-[13.5px]">
                       {group.label}
                     </span>
                     {count > 0 && (
@@ -287,7 +287,7 @@ export function TopicBubblePicker({
                         onChange(toggleParentTopic(value, node.label));
                       }
                     }}
-                    className={`relative flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2 text-center text-[11.5px] font-semibold leading-snug text-balance shadow-[0_5px_14px_-8px_rgba(24,62,48,0.14)] transition-transform hover:scale-[1.03] active:scale-[0.98] sm:text-[12px] ${
+                    className={`relative flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2 text-center text-[11.5px] font-semibold leading-snug text-balance shadow-[0_5px_14px_-8px_rgba(24,62,48,0.14)] transition-transform hover:scale-[1.03] active:scale-[0.98] md:text-[12px] ${
                       isExpanded ? "border-dashed" : ""
                     } ${matched ? "ring-2 ring-[var(--b-solid)] ring-offset-2 ring-offset-surface" : ""}`}
                     style={{

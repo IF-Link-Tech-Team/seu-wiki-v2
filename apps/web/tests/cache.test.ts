@@ -500,7 +500,18 @@ test("official nav switches inside 信息广场 with standalone topbar button an
   for (const label of ["精选常用", "学业发展", "工具资源", "研究生专区", "其他", "需校园网/VPN", "仅校外可用"]) {
     assert.ok(visibleText.includes(label), `expected ${label} on /nav`);
   }
-  const siteHrefs = [...document.querySelectorAll('main a[target="_blank"]')].map((a) => a.getAttribute("href"));
+  const siteCards = [...document.querySelectorAll('main a[target="_blank"]')];
+  const siteHrefs = siteCards.map((a) => a.getAttribute("href"));
+  for (const card of siteCards) {
+    assert.ok(card.querySelectorAll("svg").length >= 2, `expected site icon and external arrow on ${card.getAttribute("href")}`);
+    assert.ok(card.querySelector(".nav-host-head")?.textContent?.trim(), `expected emphasized domain head on ${card.getAttribute("href")}`);
+  }
+  const ehallCard = siteCards.find((a) => a.getAttribute("href") === "https://ehall.seu.edu.cn/");
+  assert.equal(ehallCard?.querySelector(".nav-host-head")?.textContent, "ehall");
+  assert.equal(ehallCard?.querySelector(".nav-host-head + span")?.textContent, ".seu.edu.cn");
+  const jobCard = siteCards.find((a) => a.getAttribute("href") === "https://seu.91job.org.cn/");
+  assert.equal(jobCard?.querySelector(".nav-host-head")?.textContent, "seu.91job");
+  assert.equal(jobCard?.querySelector(".nav-host-head + span")?.textContent, ".org.cn");
   for (const expected of ["https://i.seu.edu.cn/", "https://software.seu.edu.cn/", "https://cxcy.seu.edu.cn/", "https://srtp.seu.edu.cn/", "https://cvs.seu.edu.cn/", "https://vpn.seu.edu.cn/", "https://seugs.seu.edu.cn/", "https://yzb.seu.edu.cn/", "https://chatseu.seu.edu.cn/chat", "https://aiuconsole.seu.edu.cn/#/", "https://aicloud.seu.edu.cn/"]) {
     assert.ok(siteHrefs.includes(expected), `expected ${expected} on /nav`);
   }

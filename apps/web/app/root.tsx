@@ -85,10 +85,10 @@ function SiteShell({ changelogVersion, memberAuth = false, children }: { changel
         跳到正文
       </a>
       <Sidebar changelogVersion={changelogVersion} memberAuth={memberAuth} />
-      {/* Mobile shell (≤ 960px): one centred column, the tab bar below. Desktop: the page fills the main area
-          up to the list width (--page-max-wide), centred beyond it. */}
-      <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-[72px] lg:pt-6">
-        <div className="mx-auto w-full max-w-[800px] px-4 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
+      {/* Mobile (< 768px): single column with 16px side margins. Tablet (768px–1023px): 32px side margins.
+          Desktop (≥ 1024px): sidebar + main area filling up to --page-max-wide. */}
+      <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-8 lg:pb-[72px] lg:pt-6">
+        <div className="mx-auto w-full px-4 md:px-8 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
       </main>
       <MobileTabBar changelogVersion={changelogVersion} />
       <BackToTop />
@@ -121,10 +121,10 @@ export function ErrorBoundary() {
         <RingMark className="mx-auto mb-5 size-10 text-accent" />
         <div className="mono text-[12px] text-ink-4">{status}</div>
         <h1 className="mt-1.5 text-[20px] font-bold text-ink">{notFound ? "这里没有内容" : "暂时无法加载"}</h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-ink-3">
+        <p className="mt-2 text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">
           {notFound ? "你访问的页面不存在，或内容已不再公开。" : "服务暂时繁忙，请稍后再试。已经加载过的内容不受影响。"}
         </p>
-        <div className="mt-6 flex justify-center gap-2.5">
+        <div className="mt-6 flex flex-col justify-center gap-2.5 md:flex-row">
           <Link to="/" className={buttonClass("primary")}>
             回到精选
           </Link>

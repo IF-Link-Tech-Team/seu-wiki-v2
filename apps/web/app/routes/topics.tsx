@@ -37,12 +37,12 @@ export default function TopicsPage() {
   return (
     <div className="pb-10">
       <header className="editorial-banner mb-5 px-6 py-5">
-        <div className="pointer-events-none absolute -bottom-2 right-4 hidden opacity-90 sm:block">
+        <div className="pointer-events-none absolute -bottom-2 right-4 hidden opacity-90 md:block">
           <MastheadPaperArt className="h-[112px] w-[228px]" />
         </div>
-        <div className="relative z-10 sm:pr-56">
+        <div className="relative z-10 md:pr-56">
           <h1 className="text-[28px] font-extrabold leading-[1.2] tracking-[-0.025em] text-[var(--forest-ink)]">按主题看校园</h1>
-          <p className="mt-2 text-sm leading-normal text-[var(--forest-muted)]">
+          <p className="mt-2 text-[16px] leading-normal text-[var(--forest-muted)] md:text-sm">
             按部门机构、学院、主题浏览 <span className="num font-semibold text-[var(--forest-gold)]">{topics.length}</span> 个主题，持续汇集近期通知与机会。
           </p>
         </div>
@@ -55,7 +55,7 @@ export default function TopicsPage() {
             </h2>
             <p className="text-[13px] leading-normal text-ink-4">{g.blurb}</p>
           </div>
-          <ul data-reveal-group="" className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <ul data-reveal-group="" className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {topics
               .filter((t) => t.group === g.key)
               .map((t) => (
@@ -66,8 +66,8 @@ export default function TopicsPage() {
                     aria-label={`查看${t.name}相关精选文章`}
                     className="card card-hover group flex h-full flex-col gap-2 bg-panel-quiet p-4"
                   >
-                    <span className="text-[15.5px] font-bold leading-normal wrap-anywhere text-ink transition-colors group-hover:text-accent">{t.name}</span>
-                    <span className="flex-1 text-sm leading-normal wrap-anywhere text-ink-3">{t.definition}</span>
+                    <span className="text-[16px] font-bold leading-normal wrap-anywhere text-ink transition-colors group-hover:text-accent md:text-[15.5px]">{t.name}</span>
+                    <span className="flex-1 text-[16px] leading-normal wrap-anywhere text-ink-3 md:text-sm">{t.definition}</span>
                     <span className="text-[13px] text-ink-4 group-hover:text-accent">
                       查看 {t.total} 条精选 <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">→</span>
                     </span>

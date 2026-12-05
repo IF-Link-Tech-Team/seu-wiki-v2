@@ -37,17 +37,17 @@ export default function Handbook() {
     setVersion(next);
     window.scrollTo({ top: 0 });
   };
-  return <div className="xl:grid xl:grid-cols-[220px_minmax(0,1fr)] xl:gap-8">
-    <aside className="hidden xl:block">
+  return <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+    <aside className="hidden lg:block">
       <div className="sticky top-6 max-h-[calc(100dvh-48px)] overflow-y-auto pb-6 pr-2">
         <div className="mb-4"><VersionSwitch version={version} onChange={chooseVersion} /></div>
         {version === "2.0" && <GuideContents articles={entries} />}
       </div>
     </aside>
-    <div className="mx-auto w-full min-w-0 max-w-[760px] xl:mx-0">
-      <div className="mt-5 lg:mt-0 xl:hidden"><VersionSwitch version={version} onChange={chooseVersion} /></div>
+    <div className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0">
+      <div className="mt-5 lg:hidden"><VersionSwitch version={version} onChange={chooseVersion} /></div>
       {version === "2.0" ? <>
-      <details className="mt-4 rounded-card bg-panel-quiet px-4 ring-1 ring-inset ring-line xl:hidden">
+      <details className="mt-4 rounded-card bg-panel-quiet px-4 ring-1 ring-inset ring-line lg:hidden">
         <summary className="cursor-pointer py-3 text-sm font-semibold leading-normal text-ink">生存指南 2.0 目录</summary>
         <div className="max-h-[50dvh] overflow-y-auto overscroll-contain pb-4"><GuideContents articles={entries} /></div>
       </details>

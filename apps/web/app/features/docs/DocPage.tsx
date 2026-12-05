@@ -86,7 +86,7 @@ function scrollToHeading(id: string, onSelect?: (id: string) => void) {
 function AnchorBar({ headings, activeId, onSelect }: { headings: DocDetail["headings"]; activeId: string | null; onSelect: (id: string) => void }) {
   if (headings.length < 2) return null;
   return (
-    <div className="scrollbar-none -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
+    <div className="scrollbar-none -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 md:-mx-8 md:px-8 lg:hidden">
       {headings.map((h) => {
         const active = h.id === activeId;
         return (

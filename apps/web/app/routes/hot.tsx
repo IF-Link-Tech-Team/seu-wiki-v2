@@ -82,7 +82,7 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   const peak = Math.max(...seen);
   const peakAt = e.spark.findIndex((v) => v === peak);
   return (
-    <div className="order-first flex aspect-[2/1] flex-col rounded-panel bg-accent-softer p-4 ring-1 ring-inset ring-line-soft xl:order-none xl:aspect-[16/10] dark:bg-accent-soft">
+    <div className="order-first flex aspect-[2/1] flex-col rounded-panel bg-accent-softer p-4 ring-1 ring-inset ring-line-soft lg:order-none lg:aspect-[16/10] dark:bg-accent-soft">
       <div className="flex items-baseline justify-between text-[11.5px] text-ink-4">
         <span className="font-semibold text-ink-3">24 小时热度</span>
         <span>
@@ -103,22 +103,22 @@ function HeatPanel({ e }: { e: HotEntryView }) {
 function Lead({ e }: { e: HotEntryView }) {
   const panel = !e.cover && e.spark.filter((v) => v !== null).length >= 3;
   return (
-    <article className="card card-hover group relative flex flex-col overflow-hidden p-5 sm:p-6">
+    <article className="card card-hover group relative flex flex-col overflow-hidden p-5 md:p-6">
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}>NO.{pad(e.rank)}</span>
         <Badges e={e} />
         <Delta trend={e.trend} pct={e.trendPct} className="ml-auto" />
       </div>
-      <div className={`mt-4 grid gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)] xl:gap-7" : ""}`}>
+      <div className={`mt-4 grid gap-5 ${e.cover || panel ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)] lg:gap-7" : ""}`}>
         <div className="min-w-0">
-          <h2 className="text-[21px] font-extrabold leading-[1.36] tracking-[-0.02em] text-ink sm:text-[23px] lg:text-[25px] lg:leading-[1.34]">
+          <h2 className="text-[21px] font-extrabold leading-[1.36] tracking-[-0.02em] text-ink md:text-[23px] lg:text-[25px] lg:leading-[1.34]">
             <StoryLink e={e} className="group-hover:text-accent" />
           </h2>
-          {e.summary && <p className="mt-3 line-clamp-3 text-[14px] leading-[1.75] text-ink-3">{e.summary}</p>}
+          {e.summary && <p className="mt-3 line-clamp-3 text-[16px] leading-[1.75] text-ink-3 md:text-[14px]">{e.summary}</p>}
         </div>
         {e.cover ? (
-          <div className="order-first overflow-hidden well rounded-panel xl:order-none">
-            <img src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1280px) calc(28vw - 96px), (min-width: 1024px) calc(58vw - 180px), (min-width: 640px) 568px, calc(100vw - 74px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 group-hover:scale-[1.02] xl:aspect-[16/10]" />
+          <div className="order-first overflow-hidden well rounded-panel lg:order-none">
+            <img src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1024px) calc(34vw - 96px), (min-width: 768px) calc(100vw - 112px), calc(100vw - 72px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 group-hover:scale-[1.02] lg:aspect-[16/10]" />
           </div>
         ) : (
           panel && <HeatPanel e={e} />
@@ -129,7 +129,7 @@ function Lead({ e }: { e: HotEntryView }) {
       <div className="mt-auto flex flex-wrap items-end gap-x-6 gap-y-4 pt-5">
         <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
           {e.latest && (
-            <p className="line-clamp-2 text-[13px] leading-[1.7] text-ink-2">
+            <p className="line-clamp-2 text-[16px] leading-[1.7] text-ink-2 md:text-[13px]">
               <span className="mr-2 text-[12px] font-semibold text-accent">最新进展</span>
               {e.latest}
             </p>
@@ -139,7 +139,7 @@ function Lead({ e }: { e: HotEntryView }) {
             <Voices e={e} />
           </div>
         </div>
-        <div className="flex w-full shrink-0 items-end justify-between gap-5 sm:ml-auto sm:w-auto sm:justify-end">
+        <div className="flex w-full shrink-0 items-end justify-between gap-5 md:ml-auto md:w-auto md:justify-end">
           {!panel && <Sparkline values={e.spark} area className="h-10 w-[140px] text-accent" />}
           <div className="text-right">
             <div className="mono text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{Math.round(e.heat)}</div>
@@ -163,7 +163,7 @@ function Runner({ e }: { e: HotEntryView }) {
       <h2 className="mt-2.5 line-clamp-2 text-[16.5px] font-bold leading-[1.45] tracking-[-0.01em] text-ink">
         <StoryLink e={e} className="group-hover:text-accent" />
       </h2>
-      {e.summary && <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink-3 lg:line-clamp-1">{e.summary}</p>}
+      {e.summary && <p className="mt-1.5 line-clamp-2 text-[16px] leading-[1.7] text-ink-3 md:text-[13px] lg:line-clamp-1">{e.summary}</p>}
       <div className="mt-auto flex items-end justify-between gap-4 pt-3">
         <div className="flex min-w-0 flex-col gap-1.5">
           <Faces participants={e.participants} total={e.participantCount} size={20} />
@@ -184,12 +184,12 @@ function Runner({ e }: { e: HotEntryView }) {
 /** No. 4–10: a row each, with a line of the digest, faces, the day of heat and the index. */
 function Row({ e }: { e: HotEntryView }) {
   return (
-    <li data-reveal="" className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3 transition-colors hover:bg-bg-sunk/70 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_76px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-bg-muted/40">
+    <li data-reveal="" className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3 transition-colors hover:bg-bg-sunk/70 md:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_76px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-bg-muted/40">
       <span className={`mono text-[16px] font-semibold leading-[24px] lg:text-[17px] ${rankColor(e.rank)}`} aria-label={`热度排名第 ${e.rank} 位`}>
         {pad(e.rank)}
       </span>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-[650] leading-[1.55] text-ink">
+        <h3 className="text-[16px] font-[650] leading-[1.55] text-ink md:text-[15px]">
           <StoryLink e={e} className="group-hover:text-accent" />
           {e.badges.length > 0 && (
             <span className="ml-2 inline-flex translate-y-[-2px] gap-1 align-middle">
@@ -197,7 +197,7 @@ function Row({ e }: { e: HotEntryView }) {
             </span>
           )}
         </h3>
-        {e.summary && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.65] text-ink-4 lg:line-clamp-1">{e.summary}</p>}
+        {e.summary && <p className="mt-0.5 line-clamp-2 text-[16px] leading-[1.65] text-ink-4 md:text-[13px] lg:line-clamp-1">{e.summary}</p>}
         <div className="mt-2 flex items-center gap-2.5 lg:hidden">
           <Faces participants={e.participants} total={e.participantCount} size={20} />
           <span className="text-[12px] text-ink-4">
@@ -253,12 +253,12 @@ export default function HotPage() {
         </div>
       ) : (
         <>
-          <section aria-label="热度前三" data-reveal-group="" className="grid gap-3 lg:grid-cols-12 lg:gap-4">
-            <div data-reveal="" className="grid lg:col-span-7 lg:row-span-2 xl:col-span-8">
+          <section aria-label="热度前三" data-reveal-group="" className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12 lg:gap-4">
+            <div data-reveal="" className="grid md:col-span-2 lg:col-span-7 lg:row-span-2">
               <Lead e={lead} />
             </div>
             {runners.map((e) => (
-              <div key={e.story.publicId} data-reveal="" className="grid lg:col-span-5 xl:col-span-4">
+              <div key={e.story.publicId} data-reveal="" className="grid lg:col-span-5">
                 <Runner e={e} />
               </div>
             ))}

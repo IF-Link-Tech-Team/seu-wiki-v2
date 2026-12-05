@@ -48,7 +48,7 @@ export function BackToTop() {
       type="button"
       aria-label="回到顶部"
       onClick={() => smoothScrollTo(0, 500)}
-      className={`glass-dock fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-6 z-30 flex size-12 items-center justify-center rounded-full text-accent transition-[opacity,transform,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:bg-accent hover:text-accent-contrast lg:bottom-6 lg:right-6 ${
+      className={`glass-dock fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-4 z-30 flex size-12 items-center justify-center rounded-full text-accent transition-[opacity,transform,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:bg-accent hover:text-accent-contrast md:right-8 lg:bottom-6 lg:right-6 ${
         shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
     >

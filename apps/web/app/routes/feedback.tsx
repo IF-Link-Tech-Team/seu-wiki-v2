@@ -138,10 +138,10 @@ export default function FeedbackPage() {
             <IconCheck size={26} />
           </div>
           <h1 className="mt-6 text-[22px] font-semibold text-ink">收到了，谢谢你</h1>
-          <p className="mt-2 text-[14px] text-ink-3">
+          <p className="mt-2 text-[16px] text-ink-3 md:text-[14px]">
             反馈编号 <span className="mono font-semibold text-ink">#{state.id}</span>，需要回复时我们会引用这个编号。
           </p>
-          <Link to="/" className="mt-8 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-medium text-bg transition-opacity hover:opacity-90">
+          <Link to="/" className="mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-6 text-[16px] font-medium text-bg transition-opacity hover:opacity-90 md:h-10 md:w-auto md:text-[14px]">
             回到精选
           </Link>
         </div>
@@ -156,7 +156,7 @@ export default function FeedbackPage() {
     <ReadingLayout aside={<FeedbackAside />}>
       <header className="editorial-masthead mb-5">
         <h1 className="browse-title">说说你的想法</h1>
-        <p className="mt-2 text-[14.5px] leading-relaxed text-ink-3">发现 bug、想要的功能、看不顺眼的地方，都可以告诉我，我都会看到。</p>
+        <p className="mt-2 text-[16px] leading-relaxed text-ink-3 md:text-[14.5px]">发现 bug、想要的功能、看不顺眼的地方，都可以告诉我，我都会看到。</p>
       </header>
 
       <form
@@ -175,7 +175,7 @@ export default function FeedbackPage() {
         }}
         className={`card mt-6 overflow-hidden transition-shadow ${dragging ? "shadow-[0_0_0_3px_var(--accent-soft)] ring-1 ring-accent" : ""}`}
       >
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-5 p-5 md:p-6">
           <div>
             <label htmlFor="fb-content" className={label}>
               想说点什么？
@@ -189,7 +189,7 @@ export default function FeedbackPage() {
                 value={draft.content}
                 onChange={(e) => setDraft({ ...draft, content: e.target.value })}
                 placeholder="例如：我在搜索“OpenAI”时遇到……我原本想……"
-                className={`${field} block resize-y px-4 pb-8 pt-3.5 text-[14.5px] leading-relaxed`}
+                className={`${field} block resize-y px-4 pb-8 pt-3.5 text-[16px] leading-relaxed md:text-[14.5px]`}
               />
               <span className="mono pointer-events-none absolute bottom-3 right-4 text-[11px] text-ink-4">
                 {draft.content.length} / {MAX_TEXT}
@@ -201,7 +201,7 @@ export default function FeedbackPage() {
             <label htmlFor="fb-email" className={label}>
               邮箱 <span className="font-normal text-ink-4">（选填）</span>
             </label>
-            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="留下邮箱，我可以回信联系你" className={`${field} h-11 px-4 text-[14.5px]`} />
+            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="留下邮箱，我可以回信联系你" className={`${field} h-11 px-4 text-[16px] md:text-[14.5px]`} />
           </div>
 
           <div>
@@ -244,8 +244,8 @@ export default function FeedbackPage() {
           </Presence>
         </div>
 
-        <div className="flex flex-col-reverse gap-4 border-t border-line-soft bg-bg-sunk/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:bg-bg-muted/30">
-          <p className="text-[12px] leading-relaxed text-ink-4 sm:max-w-[400px]">
+        <div className="flex flex-col-reverse gap-4 border-t border-line-soft bg-bg-sunk/50 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6 dark:bg-bg-muted/30">
+          <p className="text-[12px] leading-relaxed text-ink-4 md:max-w-[400px]">
             请勿提交密钥、身份证件或与问题无关的敏感信息。提交即表示你知悉反馈内容、选填邮箱、页面信息和截图将按
             <Link to="/privacy" className="text-accent hover:underline">
               隐私说明
@@ -255,7 +255,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={!canSend}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-6 text-[14px] font-medium text-accent-contrast transition-[background-color,opacity] hover:bg-accent-ink disabled:bg-line-strong disabled:text-ink-4 sm:self-auto"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[16px] font-medium text-accent-contrast transition-[background-color,opacity] hover:bg-accent-ink disabled:bg-line-strong disabled:text-ink-4 md:h-10 md:w-auto md:text-[14px]"
           >
             {state.kind === "sending" && <RingMark className="size-4" spinning />}
             发送反馈

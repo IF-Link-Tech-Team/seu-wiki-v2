@@ -53,7 +53,7 @@ function CreateOrg() {
   const [token, setToken] = useState<string | null>(null);
   return (
     <Card title="创建组织">
-      <div className="grid gap-2.5 sm:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_1fr]">
         <Input placeholder="组织名称（如：机器人俱乐部）" value={name} onChange={(e) => setName(e.target.value)} />
         <Input placeholder="联系方式（负责人微信/邮箱）" value={contact} onChange={(e) => setContact(e.target.value)} />
       </div>

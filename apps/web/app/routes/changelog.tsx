@@ -47,7 +47,7 @@ function ReleaseBody({ lines }: { lines: string[] }) {
     else if (Array.isArray(last)) last.push(line.slice(2));
     else blocks.push([line.slice(2)]);
   }
-  const text = "mt-2 max-w-[52em] text-[13.5px] leading-[1.8] text-ink-3";
+  const text = "mt-2 max-w-[52em] text-[16px] leading-[1.8] text-ink-3 md:text-[13.5px]";
   return blocks.map((b, i) =>
     Array.isArray(b) ? (
       <ul key={i} className={`${text} space-y-1`}>
@@ -137,7 +137,7 @@ export default function ChangelogPage() {
     <ReadingLayout aside={aside}>
       <header className="editorial-masthead mb-5">
         <h1 className="browse-title">更新日志</h1>
-        <p className="mt-1.5 text-[13px] text-ink-3">新功能、调整、下线，都写在这里。</p>
+        <p className="mt-1.5 text-[16px] text-ink-3 md:text-[13px]">新功能、调整、下线，都写在这里。</p>
       </header>
       <div data-reveal-group="" className="space-y-4">
         {[...groups.entries()].map(([date, releases]) => {
@@ -155,16 +155,16 @@ export default function ChangelogPage() {
                   </h2>
                   <ol>
                     {plain.map((r) => (
-                      <li key={`${r.date}-${r.time}-${r.title}`} className="grid gap-x-8 gap-y-2 border-b border-line-soft py-5 last:border-b-0 sm:grid-cols-[88px_minmax(0,1fr)]">
-                        <div className="flex items-center gap-3 sm:block">
+                      <li key={`${r.date}-${r.time}-${r.title}`} className="grid grid-cols-1 gap-x-8 gap-y-2 border-b border-line-soft py-5 last:border-b-0 md:grid-cols-[88px_minmax(0,1fr)]">
+                        <div className="flex items-center gap-3 md:block">
                           <span className="mono block text-[12.5px] text-ink-3">{r.time}</span>
-                          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-4 sm:mt-1.5">
+                          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-4 md:mt-1.5">
                             <span className={`size-1.5 rounded-full ${KIND_DOT[r.kind]}`} aria-hidden="true" />
                             {r.kind}
                           </span>
                         </div>
-                        <article className="min-w-0 sm:border-l sm:border-line sm:pl-8">
-                          <h3 className="text-[15px] font-bold leading-snug text-ink">{r.title}</h3>
+                        <article className="min-w-0 md:border-l md:border-line md:pl-8">
+                          <h3 className="text-[16px] font-bold leading-snug text-ink md:text-[15px]">{r.title}</h3>
                           <ReleaseBody lines={r.body} />
                         </article>
                       </li>

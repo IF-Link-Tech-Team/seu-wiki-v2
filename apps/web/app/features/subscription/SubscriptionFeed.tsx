@@ -7,7 +7,7 @@ import { ActivityTimes } from "../feed/ActivityTimes";
 import { StarButton } from "../feed/parts";
 
 const button =
-  "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
 function profileSubscribedGroupIds(profile: SubscriptionProfile): string[] {
   const chosen = new Set(profile.topicGroups ?? []);
@@ -217,7 +217,7 @@ export function SubscriptionFeed({
           </div>
           {upcomingOpen && (
             <>
-              <div className="mt-3.5 grid grid-cols-1 items-start gap-3 xl:grid-cols-3">
+              <div className="mt-3.5 grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {(allUpcoming ? upcoming : upcoming.slice(0, 6)).map(({ item, deadline }) => (
                   <SubscriptionCard
                     key={item.id}
@@ -381,7 +381,7 @@ function TopicSections({
       {populated.length > 0 && (
         <div
           className={
-            populated.length > 1 ? "grid items-start gap-3 @min-[760px]/day:grid-cols-2" : ""
+            populated.length > 1 ? "grid grid-cols-1 items-start gap-3 md:grid-cols-2" : ""
           }
         >
           {populated.map(({ column, items, slot }) => (
@@ -429,7 +429,7 @@ function TopicSection({
       <div className="p-3">
         <div
           data-reveal-group=""
-          className={`grid items-start gap-3 ${visible.length > 1 ? "@min-[580px]/topic:grid-cols-2" : ""} ${visible.length > 2 ? "@min-[840px]/topic:grid-cols-3" : ""}`}
+          className={`grid grid-cols-1 items-start gap-3 ${visible.length > 1 ? "md:grid-cols-2" : ""} ${visible.length > 2 ? "lg:grid-cols-3" : ""}`}
         >
           {visible.map((item) => (
             <div key={item.id} data-reveal="">
@@ -631,7 +631,7 @@ function ColumnSettings({
             <legend className="mb-3 text-[13.5px] font-semibold text-ink-2">
               已选 {selected.length} / 2
             </legend>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
               {orderedGroups.map((group) => {
                 const order = selected.indexOf(group.id);
                 const isSubscribed = subscribedSet.has(group.id);
@@ -724,13 +724,13 @@ function ColumnSettings({
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2.5 border-t border-line bg-surface-2 px-5 py-3.5">
+        <div className="flex flex-col-reverse gap-2.5 border-t border-line bg-surface-2 px-5 py-3.5 md:flex-row md:justify-end">
           <button type="button" className={button} disabled={saving} onClick={onCancel}>
             取消
           </button>
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]"
             disabled={saving}
           >
             {saving ? "正在保存…" : "保存设置"}

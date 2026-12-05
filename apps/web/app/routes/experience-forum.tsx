@@ -63,13 +63,13 @@ function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteM
         title="登录后查看关注流"
         action={
           isSiteMember ? (
-            <a href={forumBase} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
+            <a href={forumBase} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]">
               同步论坛登录态
             </a>
           ) : (
             <Link
               to={accountLoginHref({ tab: "posts", from: "forum-following", redirect: "/experience-forum?tab=following" })}
-              className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]"
             >
               前往账户管理登录
             </Link>
@@ -115,11 +115,11 @@ export default function ExperienceForum() {
   const wantsPost = params.get("intent") === "post";
   const setTab = (key: string) => setParams(key === "following" ? { tab: "following" } : {}, { preventScrollReset: true });
   const postLoginHref = accountLoginHref({ tab: "posts", from: "forum-post", redirect: "/experience-forum?intent=post" });
-  const postBtnClass = "inline-flex h-9 shrink-0 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink";
+  const postBtnClass = "inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]";
 
   return (
     <div className="pb-6">
-      <div className="flex items-center justify-between gap-4 pt-5 lg:pt-0">
+      <div className="flex flex-col gap-3 pt-5 md:flex-row md:items-center md:justify-between md:gap-4 lg:pt-0">
         <h1 className="font-serif text-[24px] font-bold text-ink lg:text-[26px]">经验论坛</h1>
         {isSiteMember ? (
           <a href={`${forumBase}/submit-post`} className={postBtnClass}>
@@ -131,7 +131,7 @@ export default function ExperienceForum() {
           </Link>
         )}
       </div>
-      <p className="mt-2 max-w-[560px] text-[13.5px] leading-relaxed text-ink-3">
+      <p className="mt-2 max-w-[560px] text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">
         东大人的经验社区。热门按新鲜度与互动加权、置顶优先，对所有人一致；关注是你订阅的板块与博主。
       </p>
       {wantsPost && isSiteMember && (
