@@ -52,7 +52,7 @@ export default function Sources({ loaderData }: Route.ComponentProps) {
         </>
       }
     >
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         <Stat label="全部" value={num(totals.total)} />
         <Stat label="启用" value={num(totals.enabled)} />
         <Stat label="失败" value={num(totals.failing)} tone={totals.failing ? "bad" : "ok"} />

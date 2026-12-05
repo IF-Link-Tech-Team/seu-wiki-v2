@@ -38,27 +38,22 @@ export function CopyPage({ doc, rendered, eyebrow, footer, aside }: { doc: CopyD
   );
   return (
     <ArticleLayout
-      left={
+      right={
         <>
           {aside}
           {info}
-        </>
-      }
-      right={
-        <>
-          <div className="space-y-8 2xl:hidden">{info}</div>
           {outline}
         </>
       }
     >
       <article className="pb-14 pt-5 lg:pt-2">
         {eyebrow && <div className="mb-2.5 text-[12px] font-semibold text-accent">{eyebrow}</div>}
-        <h1 className="text-[26px] font-bold leading-[1.35] text-ink lg:text-[32px] xl:text-[36px] xl:leading-[1.3]">{doc.title}</h1>
-        {doc.intro && <p className="mt-4 text-[15px] leading-[1.8] text-ink-3 xl:text-[16px]">{doc.intro}</p>}
+        <h1 className="text-[26px] font-bold leading-[1.35] text-ink lg:text-[34px] lg:leading-[1.3]">{doc.title}</h1>
+        {doc.intro && <p className="mt-4 text-[16px] leading-[1.8] text-ink-3">{doc.intro}</p>}
         {facts.length > 0 && (
-          <dl className="mt-5 grid grid-cols-1 border-y border-line text-[12.5px] sm:grid-cols-2 lg:hidden">
+          <dl className="mt-5 grid grid-cols-1 border-y border-line text-[13px] md:grid-cols-2 lg:hidden">
             {facts.map((k) => (
-              <div key={k} className="flex gap-4 border-b border-line-soft py-2.5 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
+              <div key={k} className="flex gap-4 border-b border-line-soft py-2.5 last:border-b-0 md:[&:nth-last-child(-n+2)]:border-b-0">
                 <dt className="w-16 shrink-0 text-ink-4">{k}</dt>
                 <dd className="min-w-0 text-ink-2">{doc.meta[k]}</dd>
               </div>
@@ -66,7 +61,7 @@ export function CopyPage({ doc, rendered, eyebrow, footer, aside }: { doc: CopyD
           </dl>
         )}
         <div className="prose prose-compact mt-6 lg:mt-8" dangerouslySetInnerHTML={{ __html: rendered.html }} />
-        {footer && <div className="mt-12 border-t border-line pt-5 text-[12.5px] text-ink-3">{footer}</div>}
+        {footer && <div className="mt-12 border-t border-line pt-5 text-[14px] text-ink-3 md:text-[12.5px]">{footer}</div>}
       </article>
     </ArticleLayout>
   );

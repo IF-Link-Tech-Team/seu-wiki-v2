@@ -24,11 +24,11 @@ const emptyProfile = (): SubscriptionProfile => ({
 });
 
 const secondaryBtn =
-  "inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 const primaryBtn =
-  "inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
 const dangerBtn =
-  "inline-flex min-h-10 items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
 export function meta() {
   return pageMeta({ title: "我的订阅", path: "/subscription", noindex: true });

@@ -71,7 +71,7 @@ function FeedbackCard({ f }: { f: Feedback }) {
       )}
       {f.screenshot === "feishu" && <p className="mt-2 text-[12.5px] text-ink-4">截图已随反馈转到内部飞书群。</p>}
       {f.screenshot === "gone" && <p className="mt-2 text-[12.5px] text-ink-4">截图未能转到飞书，已删除。</p>}
-      <div className="mt-3 grid gap-2 sm:grid-cols-[180px_1fr_auto] sm:items-start">
+      <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-[180px_1fr_auto] md:items-start">
         <Select
           aria-label="处理状态"
           value={f.status}

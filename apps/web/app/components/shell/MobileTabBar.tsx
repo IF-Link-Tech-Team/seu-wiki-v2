@@ -2,12 +2,12 @@ import { Link, useLocation } from "react-router";
 import { TABBAR, tabIsActive } from "./nav";
 import { useChangelogDot } from "./Sidebar";
 
-/** Bottom tab bar of the mobile shell (up to 960px), as on the original site. */
+/** Bottom tab bar of the mobile & tablet shell (< 1024px). */
 export function MobileTabBar({ changelogVersion }: { changelogVersion: string | null }) {
   const { pathname } = useLocation();
   const dot = useChangelogDot(changelogVersion);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom))] lg:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(10px+env(safe-area-inset-bottom))] md:px-8 lg:hidden">
       <nav aria-label="底部导航" className="glass-dock pointer-events-auto mx-auto grid h-[58px] max-w-[440px] grid-cols-4 rounded-full px-1.5">
         {TABBAR.map((t) => {
           const active = tabIsActive(t, pathname);

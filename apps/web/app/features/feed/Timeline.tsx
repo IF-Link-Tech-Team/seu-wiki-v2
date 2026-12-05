@@ -47,7 +47,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle }: { day: str
   const weekday = beijingWeekday(day);
   const short = WEEKDAY_SHORT[new Date(`${day}T12:00:00+08:00`).getUTCDay()] ?? "";
   return (
-    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 lg:top-[var(--feed-top-h,0px)] lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none lg:transition-[top] lg:duration-200">
+    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 md:-mx-8 md:px-8 lg:top-[var(--feed-top-h,0px)] lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none lg:transition-[top] lg:duration-200">
       {/* Phones: a full-width frosted glass day bar. */}
       <div className="flex h-9 items-center gap-2 lg:hidden">
         <span className="inline-block size-1.5 rounded-full bg-accent" aria-hidden="true" />
@@ -314,12 +314,12 @@ export function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { lo
           <RingMark className="size-4 text-accent" spinning /> 正在加载
         </span>
       ) : error ? (
-        <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/30 px-4 text-[13px] text-hot hover:bg-hot-soft">
+        <button type="button" onClick={onMore} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 px-4 text-[15px] text-hot hover:bg-hot-soft md:min-h-0 md:h-9 md:w-auto md:text-[13px]">
           加载失败，点此重试
         </button>
       ) : hasMore ? (
         manual && (
-          <button type="button" onClick={onMore} className="h-9 rounded-full border border-line-strong bg-surface px-5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink">
+          <button type="button" onClick={onMore} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-0 md:h-9 md:w-auto md:text-[13px]">
             加载更多
           </button>
         )

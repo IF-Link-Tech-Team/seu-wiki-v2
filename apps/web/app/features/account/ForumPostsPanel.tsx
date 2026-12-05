@@ -104,7 +104,7 @@ export function ForumPostsPanel({
         title="登录后管理你的帖子与互动"
         action={
           configured ? (
-            <a href={signInHref} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">
+            <a href={signInHref} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-[16px] font-medium text-accent-contrast hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:text-[13.5px]">
               登录 IF.Link 账号
             </a>
           ) : (
@@ -121,21 +121,21 @@ export function ForumPostsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="card flex flex-col gap-3 p-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div>
-          <h2 className="text-[15.5px] font-semibold text-ink">经验论坛创作与管理</h2>
-          <p className="mt-1 text-[13px] text-ink-3">发帖、编辑/删除历史帖子与查看完整评论记录均在经验论坛（forum.seu.wiki）完成。</p>
+          <h2 className="text-[16px] font-semibold text-ink md:text-[15.5px]">经验论坛创作与管理</h2>
+          <p className="mt-1 text-[16px] text-ink-3 md:text-[13px]">发帖、编辑/删除历史帖子与查看完整评论记录均在经验论坛（forum.seu.wiki）完成。</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
           <a
             href={`${forumBase}/submit-post`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[16px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:text-[13.5px]"
           >
             <IconPen size={14} /> 去发帖
           </a>
           <a
             href={profileUrl}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-0 md:h-9 md:w-auto md:text-[13px]"
           >
             我的发帖与评论 <IconExternal size={13} />
           </a>

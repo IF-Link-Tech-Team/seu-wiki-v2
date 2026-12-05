@@ -56,23 +56,23 @@ export default function MorePage() {
       <header className="editorial-masthead mb-5 pt-5 lg:pt-1">
         <h1 className="browse-title">更多</h1>
       </header>
-      <div data-reveal-group="" className="grid items-start gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+      <div data-reveal-group="" className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
         {GROUPS.map((g) => (
           <Group key={g.title} title={g.title}>
             {g.rows.map((r) => (
               <li key={r.to}>
-                <Link to={r.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium leading-normal text-ink transition-colors hover:bg-bg-sunk">
+                <Link to={r.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-[16px] font-medium leading-normal text-ink transition-colors hover:bg-bg-sunk md:text-[15px]">
                   <span className="shrink-0 text-ink-3">{r.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block">{r.label}</span>
-                    {r.desc && <span className="mt-0.5 block text-[12px] font-normal text-ink-4">{r.desc}</span>}
+                    {r.desc && <span className="mt-0.5 block text-[13px] font-normal text-ink-4 md:text-[12px]">{r.desc}</span>}
                   </span>
                   <IconChevronRight size={16} className="shrink-0 text-ink-4" />
                 </Link>
               </li>
             ))}
             {g.title === "账户与偏好" && (
-              <li className="flex min-h-12 items-center gap-3 px-4 py-2 text-[15px] font-medium leading-normal text-ink">
+              <li className="flex min-h-12 items-center gap-3 px-4 py-2 text-[16px] font-medium leading-normal text-ink md:text-[15px]">
                 <span className="text-ink-3">
                   <IconMoon size={18} />
                 </span>

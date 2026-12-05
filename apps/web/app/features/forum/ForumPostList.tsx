@@ -15,8 +15,8 @@ export function ForumPostCard({ post, forumBase }: { post: ForumPostListItem; fo
         <span aria-hidden>·</span>
         <span className="num shrink-0">{monthDayTime(post.created_at)}</span>
       </div>
-      {post.title && <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-ink">{post.title}</h3>}
-      <p className="mt-1 line-clamp-3 text-[13.5px] leading-relaxed text-ink-3">{post.content}</p>
+      {post.title && <h3 className="mt-1.5 text-[16px] font-semibold leading-snug text-ink md:text-[15px]">{post.title}</h3>}
+      <p className="mt-1 line-clamp-3 text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">{post.content}</p>
       {post.images.length > 0 && (
         <div className="mt-2 flex gap-1.5 overflow-hidden">
           {post.images.slice(0, 3).map((img) => (
@@ -92,7 +92,7 @@ export function LoadMoreHot({ forumBase, initialOffset }: { forumBase: string; i
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex h-9 items-center rounded-full border border-line-strong bg-surface px-4 text-[13.5px] text-ink-2 transition-colors hover:border-ink-4 disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] text-ink-2 transition-colors hover:border-ink-4 disabled:opacity-50 md:min-h-0 md:h-9 md:w-auto md:text-[13.5px]"
           >
             {loading ? "加载中…" : failed ? "加载失败，重试" : "加载更多"}
           </button>

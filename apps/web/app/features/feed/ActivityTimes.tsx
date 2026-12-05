@@ -87,9 +87,9 @@ export function ActivityTimes({ schedule }: { schedule: ActivitySchedule }) {
   const shown = expanded ? activities : activities.slice(0, visibleLimit);
   const gridClass =
     shown.length >= 3
-      ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+      ? "grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3"
       : shown.length === 2
-        ? "grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        ? "grid grid-cols-1 gap-2.5 md:grid-cols-2"
         : "space-y-2.5";
 
   return (
@@ -105,7 +105,7 @@ export function ActivityTimes({ schedule }: { schedule: ActivitySchedule }) {
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
-            className="paper-toggle relative z-10 inline-flex min-h-11 lg:min-h-8 items-center gap-1.5 px-3 py-1 text-[12.5px] font-medium"
+            className="paper-toggle relative z-10 inline-flex min-h-11 w-full items-center justify-center gap-1.5 px-3 py-1 text-[14px] font-medium md:w-auto md:text-[12.5px] lg:min-h-8"
           >
             <span>{expanded ? "收起场次" : `展开其余 ${hiddenCount} 场`}</span>
             <IconChevronDown size={13} className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />

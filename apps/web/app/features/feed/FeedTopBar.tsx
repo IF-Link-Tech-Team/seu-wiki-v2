@@ -76,7 +76,7 @@ export function FeedTopBar({
   return (
     <header
       data-sticky-topbar={stuck ? "stuck" : "top"}
-      className={`mb-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out lg:sticky lg:top-0 lg:z-30 lg:-mx-7 lg:-mt-6 lg:px-7 ${
+      className={`mb-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out lg:sticky lg:top-0 lg:z-30 lg:-mx-8 lg:-mt-6 lg:px-8 ${
         stuck
           ? "lg:border-b lg:border-line-soft lg:bg-bg/92 lg:shadow-[0_6px_20px_-14px_rgba(24,62,48,0.22)] lg:backdrop-blur-md dark:lg:bg-bg/90"
           : "lg:border-b lg:border-transparent"
@@ -132,7 +132,7 @@ export function FeedTopBar({
               keep={searchKeep}
               autoFocus={searchAutoFocus}
               targetPath={sourceTargetPath}
-              className="w-60 shrink-0 xl:w-72"
+              className="w-64 shrink-0"
             />
           )}
         </div>

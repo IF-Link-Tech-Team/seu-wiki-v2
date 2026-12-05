@@ -184,26 +184,26 @@ export function OptimizedOnboarding({
   return (
     <section
       aria-label={welcome || !initialProfile ? "首次使用设置" : "修改订阅偏好"}
-      className={compact ? "space-y-5 p-4 sm:p-5" : "space-y-5"}
+      className={compact ? "space-y-5 p-4 md:p-5" : "space-y-5"}
     >
       {!compact && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5 pt-2 lg:pt-0">
+        <header className="flex flex-col gap-3 border-b border-line pb-3.5 pt-2 md:flex-row md:flex-wrap md:items-center md:justify-between lg:pt-0">
           <h1 className="text-[22px] font-bold tracking-tight text-accent-ink dark:text-accent">
             个性化订阅
           </h1>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
             {onCancel ? (
               <button
                 type="button"
                 onClick={onCancel}
-                className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-10 md:w-auto md:text-[13px]"
               >
                 取消修改，返回订阅流
               </button>
             ) : (
               <Link
                 to="/"
-                className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-10 md:w-auto md:text-[13px]"
               >
                 暂不设置，先逛精选
               </Link>
@@ -240,17 +240,17 @@ export function OptimizedOnboarding({
         </div>
       )}
 
-      <div className={compact ? "space-y-5" : "grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_328px]"}>
+      <div className={compact ? "space-y-5" : "grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_328px]"}>
         <div className="space-y-5">
           {/* Module 1: Campus Identity (Plan A) */}
-          <section className="card p-4 sm:p-5" aria-labelledby="onboarding-identity-heading">
+          <section className="card p-4 md:p-5" aria-labelledby="onboarding-identity-heading">
             <div className="mb-4">
-              <h2 id="onboarding-identity-heading" className="text-[15.5px] font-semibold text-ink">
+              <h2 id="onboarding-identity-heading" className="text-[16px] font-semibold text-ink md:text-[15.5px]">
                 校园身份
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[220px_minmax(0,1fr)_148px]">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[220px_minmax(0,1fr)_148px]">
               <div>
                 <div className="mb-1.5 flex items-baseline justify-between">
                   <span className="text-[12.5px] font-semibold text-ink-2">
@@ -402,7 +402,7 @@ export function OptimizedOnboarding({
           </section>
 
           {/* Module 2: Refined Paper-Craft Topic Bubbles (Plan C) */}
-          <section className="card p-4 sm:p-5" aria-labelledby="onboarding-topics-heading">
+          <section className="card p-4 md:p-5" aria-labelledby="onboarding-topics-heading">
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="onboarding-topics-heading" className="text-[15.5px] font-semibold text-ink">
                 兴趣主题
@@ -433,7 +433,7 @@ export function OptimizedOnboarding({
           </section>
 
           {/* Module 3: Departments & Noise Reduction (Collapsible) */}
-          <details className="card group p-4 sm:p-5">
+          <details className="card group p-4 md:p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
               <div>
                 <h2 className="text-[15.5px] font-semibold text-ink">
@@ -452,7 +452,7 @@ export function OptimizedOnboarding({
               {/* Subscription scope */}
               <div>
                 <div className="mb-2 text-[13px] font-semibold text-ink-2">消息覆盖范围</div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                   {(
                     [
                       [
@@ -593,8 +593,8 @@ export function OptimizedOnboarding({
         </div>
 
         {/* Right Sticky Summary & Focus Pinning (Plan A) */}
-        <aside className={compact ? "" : "xl:sticky xl:top-5"}>
-          <div className="rounded-sheet border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <aside className={compact ? "" : "lg:sticky lg:top-5"}>
+          <div className="rounded-sheet border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
             <div className="border-b border-line-soft pb-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-ink">我的订阅清单</h2>

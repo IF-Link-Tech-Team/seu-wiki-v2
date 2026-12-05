@@ -151,7 +151,7 @@ export default function SourceCatalog({ loaderData }: Route.ComponentProps) {
         </Button>
       }
     >
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         <Stat label="候选总数" value={items.length} hint={`其中 ${collectibleCount} 条可直接入库`} />
         <Stat label="已在采集池" value={imported.size} tone={imported.size ? "ok" : undefined} />
         <Stat label="已勾选" value={selectedItems.length} tone={selectedItems.length ? "warn" : undefined} />

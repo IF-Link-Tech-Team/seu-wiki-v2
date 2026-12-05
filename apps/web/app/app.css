@@ -75,27 +75,24 @@
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
-  /* The original site's breakpoints: phones ≤ 640, the mobile shell up to 960, desktop above. */
-  --breakpoint-sm: 641px;
+  /* Two responsive breakpoints only: tablet ≥ 768px (md) and desktop ≥ 1024px (lg). */
+  --breakpoint-*: initial;
   --breakpoint-md: 768px;
-  --breakpoint-lg: 961px;
-  --breakpoint-xl: 1280px;
-  --breakpoint-2xl: 1536px;
+  --breakpoint-lg: 1024px;
 }
 
 :root {
-  /* Page widths follow the screen's shape. Lists fill the screen up to 21:9
-     and centre beyond it (32:9); reading pages fill a 16:9 screen and centre on wider ones. A browser
-     window is shorter than its screen (tabs, address bar), so a 16:9 screen gives a window of about 2:1
-     and a 21:9 screen one of about 2.7:1. 236px is the sidebar and the main area's padding. */
-  --page-max-wide: max(1200px, calc(270dvh - 236px));
-  --page-max-reading: max(1100px, calc(200dvh - 236px));
+  /* Page widths follow the screen's shape while staying capped on 2K/4K displays and zoomed-out
+     viewports so cards and reading columns never stretch across thousands of pixels.
+     256px is the desktop sidebar (192px) plus main horizontal padding (32px × 2). */
+  --page-max-wide: clamp(1200px, calc(270dvh - 256px), 1600px);
+  --page-max-reading: clamp(1100px, calc(200dvh - 256px), 1400px);
   color-scheme: light;
   --bg: #f8f6f1;
   --bg-sunk: #efece3;
   --bg-muted: #e5e0d4;
   --surface: #fdfcf9;
-  --surface-hover: color-mix(in srgb, var(--surface) 90%, var(--ink));
+  --surface-hover: color-mix(in srgb, var(--surface) 93%, var(--ink));
   --surface-2: #faf8f3;
   --raised: #ffffff;
   --sidebar: #f5f2eb;
@@ -202,7 +199,7 @@
   --bg-sunk: #151816;
   --bg-muted: #1b201d;
   --surface: #141715;
-  --surface-hover: color-mix(in srgb, var(--surface) 90%, #000000);
+  --surface-hover: color-mix(in srgb, var(--surface) 93%, #000000);
   --surface-2: #181c1a;
   --raised: #1d221f;
   --sidebar: #0b0d0c;
@@ -307,8 +304,14 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  @media (min-width: 768px) {
+    body {
+      font-size: 14px;
+      line-height: 1.5;
+    }
   }
   ::selection {
     background: var(--selection);
@@ -328,8 +331,11 @@
   button:disabled {
     cursor: default;
   }
-  img {
+  img,
+  picture,
+  video {
     max-width: 100%;
+    height: auto;
   }
 }
 
@@ -747,7 +753,7 @@
   letter-spacing: 0.012em;
   overflow-wrap: anywhere;
 }
-@media (min-width: 80rem) {
+@media (min-width: 1024px) {
   .prose { font-size: 18px; }
 }
 .prose > * + * { margin-top: 1.2em; }
@@ -795,9 +801,11 @@ aside.doc-note-danger { border-left-color: var(--hot); }
   color: var(--ink-3);
 }
 .prose img, .prose video {
+  display: block;
+  max-width: 100%;
+  height: auto;
   border-radius: var(--radius-tile);
   margin-inline: auto;
-  height: auto;
   background: var(--bg-sunk);
 }
 .prose figure { margin: 1.5em 0; }
@@ -833,14 +841,11 @@ aside.doc-note-danger { border-left-color: var(--hot); }
 .prose th { background: var(--bg-sunk); font-weight: 600; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 
-/* Policy pages read smaller and quieter than article bodies, with numbered sections set apart. */
+/* Policy pages read slightly quieter than article bodies, while staying ≥ 16px on phones. */
 .prose-compact {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.85;
   color: var(--ink-2);
-}
-@media (min-width: 80rem) {
-  .prose-compact { font-size: 16px; line-height: 1.85; }
 }
 .prose-compact h2 {
   font-size: 18px;

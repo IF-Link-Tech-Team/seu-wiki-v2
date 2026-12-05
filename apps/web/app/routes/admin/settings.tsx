@@ -106,7 +106,7 @@ function TargetToggle({ t }: { t: Settings["targets"][number] }) {
 export default function SettingsAdmin({ loaderData: s }: Route.ComponentProps) {
   return (
     <AdminPage title="设置" subtitle="不改代码即可替换的运营设置。每次修改都写入审计记录。">
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="关于页二维码">
           <div className="space-y-5">
             <QrSlot slot="wechatQr" label="微信公众号二维码" src={s.contact.wechatQr} />

@@ -136,7 +136,7 @@ function TimelineRow({ r }: { r: StoryReportView }) {
         </Link>
         {r.summary && (
           <>
-            <p ref={ref} className={`mt-1 text-[14px] leading-[1.75] text-ink-3 ${open ? "" : "line-clamp-2"}`}>
+            <p ref={ref} className={`mt-1 text-[16px] leading-[1.75] text-ink-3 md:text-[14px] ${open ? "" : "line-clamp-2"}`}>
               {r.summary}
             </p>
             {(clamped || open) && (
@@ -224,7 +224,7 @@ export default function StoryPage() {
         </div>
       </header>
 
-      <div className="glass-bar sticky top-0 z-20 -mx-4 mt-5 border-b border-line-soft px-4 py-2 lg:mx-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+      <div className="glass-bar sticky top-0 z-20 -mx-4 mt-5 border-b border-line-soft px-4 py-2 md:-mx-8 md:px-8 lg:mx-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
         <PillTabs
           size="sm"
           layoutId="story-sections"
@@ -239,13 +239,13 @@ export default function StoryPage() {
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
         {/* On phones the main column dissolves so the rail's cards can sit between its sections. */}
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           <Panel id={SECTIONS.overview} title="先了解这件事" right={overview?.label} className="order-1">
             {overview ? (
               <>
-                <p className="whitespace-pre-line text-[15px] leading-[1.85] text-ink-2">{overview.text}</p>
+                <p className="whitespace-pre-line text-[16px] leading-[1.85] text-ink-2 md:text-[15px]">{overview.text}</p>
                 {overview.note && (
                   <p className="mt-2 text-[12px] text-ink-4" suppressHydrationWarning>
                     {overview.note}

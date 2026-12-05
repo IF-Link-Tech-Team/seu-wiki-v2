@@ -199,26 +199,26 @@ export default function AccountPage() {
   }
 
   const displayName = data.member?.name || data.member?.email || "已登录用户";
-  const secondaryBtn = "inline-flex min-h-10 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40";
-  const primaryBtn = "inline-flex min-h-10 items-center rounded-full bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40";
-  const dangerBtn = "inline-flex min-h-10 items-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40";
+  const secondaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  const primaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
+  const dangerBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-12">
       <header className="editorial-masthead mb-5 pt-5 lg:pt-1">
         <h1 className="browse-title">账户管理</h1>
-        <p className="mt-1.5 text-[13.5px] text-ink-3">管理 IF.Link 统一账号、订阅偏好、我的收藏与经验论坛动态。</p>
+        <p className="mt-1.5 text-[16px] text-ink-3 md:text-[13.5px]">管理 IF.Link 统一账号、订阅偏好、我的收藏与经验论坛动态。</p>
       </header>
 
       {reasonBanner && (
-        <div role="status" className="mb-4 rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[13.5px] text-accent-ink dark:text-accent">
+        <div role="status" className="mb-4 rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[16px] text-accent-ink md:text-[13.5px] dark:text-accent">
           {reasonBanner}
         </div>
       )}
 
-      <section className="card p-4 sm:p-5">
+      <section className="card p-4 md:p-5">
         {data.member ? (
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
                 <IconUsers size={20} />
@@ -231,21 +231,21 @@ export default function AccountPage() {
                 {data.member.email && <p className="mt-0.5 truncate text-[13px] text-ink-3">{data.member.email}</p>}
               </div>
             </div>
-            <form method="post" action="/api/logto/sign-out">
+            <form method="post" action="/api/logto/sign-out" className="w-full md:w-auto">
               <button type="submit" className={secondaryBtn}>
                 退出登录
               </button>
             </form>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bg-sunk text-ink-3">
                 <IconUsers size={20} />
               </span>
               <div className="min-w-0">
                 <h2 className="text-[16px] font-semibold text-ink">IF.Link 统一账号</h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-ink-3">
+                <p className="mt-1 text-[16px] leading-relaxed text-ink-3 md:text-[13px]">
                   {!data.configured
                     ? "当前环境尚未配置 IF.Link 统一账号服务，本机收藏仍可正常查看。"
                     : data.unavailable
@@ -319,7 +319,7 @@ export default function AccountPage() {
                 )}
 
                 {profile ? (
-                  <div className="card space-y-3 p-4 sm:p-5">
+                  <div className="card space-y-3 p-4 md:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="text-[16px] font-semibold text-ink">当前订阅画像</h2>
@@ -335,7 +335,7 @@ export default function AccountPage() {
                     <div className="border-t border-line-soft pt-3">
                       <SubscriptionProfileSummary profile={profile} />
                     </div>
-                    <div className="flex flex-wrap gap-2.5 pt-2">
+                    <div className="flex flex-col gap-2.5 pt-2 md:flex-row md:flex-wrap">
                       <button type="button" className={primaryBtn} onClick={() => setEditingProfile(true)}>
                         修改订阅偏好
                       </button>
