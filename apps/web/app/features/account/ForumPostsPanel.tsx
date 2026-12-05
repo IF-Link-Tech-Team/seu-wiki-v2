@@ -127,9 +127,9 @@ export function ForumPostsPanel({
 
   return (
     <div className="space-y-5">
-      <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <h2 className="text-[15.5px] font-semibold text-ink">经验论坛</h2>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="card flex flex-col gap-3 p-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <h2 className="text-[16px] font-semibold text-ink md:text-[15.5px]">经验论坛</h2>
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
           <a href={`${forumBase}/submit-post`} className={buttonClass("primary")}>
             <IconPen size={14} /> 发布帖子
           </a>

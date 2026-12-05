@@ -46,9 +46,9 @@ export default function NewSource() {
 
   return (
     <AdminPage title="新建信源" subtitle="先判重、先预览：优先 RSS/JSON 等稳定协议；首抓成功且有真实条目才算接入完成。">
-      <div className="grid gap-5 xl:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_420px]">
         <Card title="信源定义">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field label="ID" hint="小写字母、数字和连字符，创建后不可改">
               <Input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value.toLowerCase() })} placeholder="openai-blog" />
             </Field>

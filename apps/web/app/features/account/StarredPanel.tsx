@@ -145,7 +145,7 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
                   <div className="flex items-center gap-2 text-[12.5px] text-ink-4">
                     <span className="min-w-0 truncate text-ink-3">{shortSourceName(s.sourceName)}</span>
                     {s.publishedAt && <span className="num shrink-0">· {publishedDateTime(s.publishedAt, s.publishedAtPrecision)}</span>}
-                    <span className="ml-auto hidden shrink-0 sm:inline">
+                    <span className="ml-auto hidden shrink-0 md:inline">
                       收藏于 <span className="num">{fullDateTime(s.savedAt)}</span>
                     </span>
                     <button
@@ -153,7 +153,7 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
                       aria-label="取消收藏"
                       title="取消收藏"
                       onClick={() => removeStar(s.id)}
-                      className="relative z-10 -my-1 ml-auto grid size-7 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink sm:ml-0"
+                      className="relative z-10 -my-1 ml-auto grid size-7 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink md:ml-0"
                     >
                       <IconClose size={14} />
                     </button>

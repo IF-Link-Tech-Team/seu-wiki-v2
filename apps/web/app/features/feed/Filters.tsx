@@ -125,7 +125,7 @@ export function SourceFilter({ options, selected, className = "", compact = fals
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors ${compact ? "h-[38px] px-3.5 text-[13px]" : "h-11 px-3.5 text-[14px] sm:px-4"} ${
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors ${compact ? "h-[38px] px-3.5 text-[13px]" : "h-11 px-3.5 text-[14px] md:px-4"} ${
           selected.length
             ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-ink)] ring-1 ring-inset ring-[var(--nav-active-border)] shadow-[var(--shadow-thumb)]"
             : "bg-bg-sunk text-ink-3 ring-1 ring-inset ring-line-soft hover:text-ink hover:ring-line-strong"
@@ -267,7 +267,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
   const hidden = Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null));
 
   return (
-    <Form method="get" action={action} role="search" className={`col-span-full flex min-w-0 gap-2 lg:col-auto ${compact ? "lg:w-48 xl:w-56" : "lg:w-60"}`}>
+    <Form method="get" action={action} role="search" className={`col-span-full flex min-w-0 gap-2 lg:col-auto ${compact ? "lg:w-52" : "lg:w-60"}`}>
       {hidden}
       <div className="group relative min-w-0 flex-1">
         <label htmlFor="site-search" className="sr-only">搜索标题、摘要与正文</label>

@@ -48,7 +48,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle }: { day: str
   const weekday = beijingWeekday(day);
   const short = WEEKDAY_SHORT[new Date(`${day}T12:00:00+08:00`).getUTCDay()] ?? "";
   return (
-    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 lg:top-[var(--feed-top-h,0px)] lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none">
+    <div className="glass-bar sticky top-0 z-20 -mx-4 border-b px-4 md:-mx-8 md:px-8 lg:top-[var(--feed-top-h,0px)] lg:mx-0 lg:border-b-0 lg:bg-bg lg:px-0 lg:shadow-none lg:backdrop-blur-none lg:transition-[top] lg:duration-200">
       {/* Phones: a full-width frosted glass day bar. */}
       <div className="flex h-9 items-center gap-2 lg:hidden">
         <span className="inline-block size-1.5 rounded-full bg-accent" aria-hidden="true" />
@@ -323,13 +323,13 @@ export function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { lo
         </span>
       ) : error ? (
         <div role="alert" className="flex flex-col items-center gap-3 text-center">
-          <p className="max-w-[65ch] text-[13px] leading-relaxed text-hot">
+          <p className="max-w-[65ch] text-[15px] leading-relaxed text-hot md:text-[13px]">
             后续动态加载失败：网络连接异常或服务端暂时无响应，请点击重试加载。
           </p>
           <button
             type="button"
             onClick={onMore}
-            className="inline-flex min-h-11 items-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96]"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] md:min-h-9 md:w-auto md:text-[13px]"
           >
             重试加载
           </button>
@@ -339,7 +339,7 @@ export function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { lo
           <button
             type="button"
             onClick={onMore}
-            className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-5 text-[13px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96]"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] md:min-h-9 md:w-auto md:text-[13px]"
           >
             加载更多
           </button>

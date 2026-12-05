@@ -10,11 +10,15 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 type Size = "sm" | "md" | "lg";
-const SIZES: Record<Size, string> = { sm: "min-h-9 px-3 text-[12.5px]", md: "min-h-11 px-4 text-[13.5px]", lg: "min-h-11 px-5 text-[14.5px]" };
+const SIZES: Record<Size, string> = {
+  sm: "min-h-11 px-4 text-[15px] md:min-h-9 md:px-3 md:text-[12.5px]",
+  md: "min-h-11 px-5 text-[16px] md:min-h-10 md:px-4 md:text-[13.5px]",
+  lg: "min-h-11 px-5 text-[16px] md:min-h-11 md:px-5 md:text-[14.5px]",
+};
 
 /** The pill button's classes, for links that look like buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md"): string {
-  return `inline-flex items-center justify-center gap-1.5 rounded-full font-medium transition-[transform,opacity] duration-150 active:scale-[0.96] ${SIZES[size]} ${VARIANTS[variant]}`;
+  return `inline-flex w-full md:w-auto items-center justify-center gap-1.5 rounded-full font-medium transition-[transform,opacity] duration-150 active:scale-[0.96] ${SIZES[size]} ${VARIANTS[variant]}`;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }>(function Button(
@@ -36,7 +40,7 @@ export function Select({ className = "", children, ...rest }: SelectHTMLAttribut
   return (
     <span className={`relative inline-flex ${className}`}>
       <select
-        className="min-h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-4 pr-8 text-[12.5px] text-ink-2 outline-none hover:border-ink-4 focus-visible:border-[var(--info)]"
+        className="min-h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-4 pr-8 text-[16px] text-ink-2 outline-none hover:border-ink-4 focus-visible:border-[var(--info)] md:min-h-9 md:text-[12.5px]"
         {...rest}
       >
         {children}

@@ -39,15 +39,15 @@ export default function PosterSheet({ id, title, open, onClose }: { id: string; 
 
   return (
     <Presence show={open} enter="anim-fade-in" exit="anim-fade-out" duration={220}>
-      <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
         <button type="button" aria-label="关闭" className="absolute inset-0 bg-[rgba(8,14,15,0.55)] backdrop-blur-[3px]" onClick={onClose} />
         <div
           role="dialog"
           aria-modal="true"
           aria-label="分享海报"
-          className="poster-sheet anim-sheet-in relative flex max-h-[92dvh] w-full flex-col items-center rounded-t-sheet bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgba(0,0,0,0.18)] sm:w-auto sm:rounded-sheet sm:px-7 sm:pb-6 sm:pt-5"
+          className="poster-sheet anim-sheet-in relative flex max-h-[92dvh] w-full flex-col items-center rounded-t-sheet bg-surface px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgba(0,0,0,0.18)] md:w-auto md:rounded-sheet md:px-7 md:pb-6 md:pt-5"
         >
-          <span className="mb-3 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
+          <span className="mb-3 h-1 w-10 rounded-full bg-line-strong md:hidden" aria-hidden="true" />
           <div className="mb-3 flex w-full items-center justify-between">
             <span className="text-[14px] font-semibold text-ink">分享海报</span>
             <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-full text-ink-3 transition-[transform,opacity] duration-150 hover:bg-bg-sunk hover:text-ink active:scale-[0.96]" aria-label="关闭">
@@ -83,16 +83,16 @@ export default function PosterSheet({ id, title, open, onClose }: { id: string; 
               />
             )}
           </div>
-          <div className="mt-4 flex w-full max-w-[360px] gap-2">
+          <div className="mt-4 flex w-full max-w-[360px] flex-col gap-2 md:flex-row">
             <a
               href={src}
               download={`aihot-${id}.png`}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[13.5px] font-medium text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-[15px] font-medium text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] md:h-10 md:flex-1 md:text-[13.5px]"
             >
               <IconDownload size={15} /> 保存图片
             </a>
             {canShareFile && (
-              <button type="button" onClick={share} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[13.5px] font-medium text-ink transition-[transform,opacity] duration-150 hover:border-ink-4 active:scale-[0.96]">
+              <button type="button" onClick={share} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition-[transform,opacity] duration-150 hover:border-ink-4 active:scale-[0.96] md:h-10 md:flex-1 md:text-[13.5px]">
                 <IconShare size={15} /> 分享海报
               </button>
             )}

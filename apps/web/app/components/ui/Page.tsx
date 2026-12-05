@@ -12,7 +12,7 @@ import { EmptyPaperArt } from "../PaperArt";
  */
 export function ReadingLayout({ children, aside, footer, className = "", asideClassName = "" }: { children: ReactNode; aside?: ReactNode; footer?: ReactNode; className?: string; asideClassName?: string }) {
   return (
-    <div className={`mx-auto grid max-w-[var(--page-max-reading)] gap-8 pb-14 pt-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10 lg:pt-0 2xl:grid-cols-[minmax(0,1fr)_340px] ${className}`}>
+    <div className={`mx-auto grid max-w-[var(--page-max-reading)] grid-cols-1 gap-8 pb-14 pt-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10 lg:pt-0 ${className}`}>
       <div className="min-w-0">{children}</div>
       {aside && <aside className={`min-w-0 space-y-4 lg:sticky lg:top-6 lg:self-start ${asideClassName}`}>{aside}</aside>}
       {footer && <div className="min-w-0 lg:col-span-2">{footer}</div>}
@@ -21,23 +21,17 @@ export function ReadingLayout({ children, aside, footer, className = "", asideCl
 }
 
 /**
- * Long reads (articles, terms, privacy): no sheet, the text sits on the page in a column of at most
- * 760px, the width Chinese magazines and news sites use (680–730px at 16–17px, about 42 characters a
- * line). From 2xl a rail on each side (the piece's facts left, notes right) keeps the page filling a
- * 16:9 screen with the column in the middle; from lg only the right rail shows, beside the centred
- * column; phones read one column. `railTop` clears a sticky top bar.
+ * Long reads (articles, terms, privacy): single column below 1024px (760px reading measure);
+ * from lg (1024px) the right rail sits beside the centred column. `railTop` clears a sticky top bar.
  */
-export function ArticleLayout({ children, left, right, railTop = "top-6" }: { children: ReactNode; left?: ReactNode; right?: ReactNode; railTop?: string }) {
+export function ArticleLayout({ children, right, railTop = "top-6" }: { children: ReactNode; left?: ReactNode; right?: ReactNode; railTop?: string }) {
   return (
-    <div className="mx-auto grid max-w-[var(--page-max-reading)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-x-12 2xl:grid-cols-[minmax(200px,1fr)_minmax(0,760px)_minmax(200px,1fr)] 2xl:gap-x-12">
-      <aside className="hidden 2xl:block">
-        <div className={`sticky ${railTop} max-w-[260px] space-y-8`}>{left}</div>
-      </aside>
+    <div className="mx-auto grid max-w-[var(--page-max-reading)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-x-10">
       <div className="min-w-0">
         <div className="mx-auto max-w-[760px]">{children}</div>
       </div>
       <aside className="hidden lg:block">
-        <div className={`sticky ${railTop} ml-auto max-h-[calc(100dvh-3rem)] max-w-[260px] space-y-8 overflow-y-auto overscroll-contain pb-6 scrollbar-thin 2xl:max-w-[300px]`}>{right}</div>
+        <div className={`sticky ${railTop} ml-auto max-h-[calc(100dvh-3rem)] max-w-[260px] space-y-8 overflow-y-auto overscroll-contain pb-6 scrollbar-thin`}>{right}</div>
       </aside>
     </div>
   );
@@ -76,11 +70,11 @@ export function MoreLink({ to, children }: { to: string; children: ReactNode }) 
 /** Quiet empty / unavailable state inside a card or list. */
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
+    <div className="flex flex-col items-center px-4 py-14 text-center md:px-6">
       <EmptyPaperArt className="mb-3" />
-      <div className="text-[16px] font-bold tracking-[-0.01em] text-ink-2">{title}</div>
-      {children && <p className="mt-2 max-w-[65ch] text-[13px] leading-relaxed text-ink-4">{children}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      <div className="text-[17px] font-bold tracking-[-0.01em] text-ink-2 md:text-[16px]">{title}</div>
+      {children && <p className="mt-2 max-w-[65ch] text-[16px] leading-relaxed text-ink-4 md:text-[13px]">{children}</p>}
+      {action && <div className="mt-4 w-full md:w-auto">{action}</div>}
     </div>
   );
 }

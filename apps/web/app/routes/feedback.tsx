@@ -138,10 +138,10 @@ export default function FeedbackPage() {
             <IconCheck size={26} />
           </div>
           <h1 className="mt-6 text-[22px] font-semibold text-ink">已收到反馈</h1>
-          <p className="mt-2 text-[14px] text-ink-3">
+          <p className="mt-2 text-[16px] text-ink-3 md:text-[14px]">
             编号 <span className="mono font-semibold text-ink">#{state.id}</span>
           </p>
-          <Link to="/" className="mt-8 inline-flex min-h-11 items-center rounded-full bg-ink px-6 text-[14px] font-medium text-bg transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.96]">
+          <Link to="/" className="mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-6 text-[16px] font-medium text-bg transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.96] md:h-10 md:w-auto md:text-[14px]">
             返回精选
           </Link>
         </div>
@@ -174,7 +174,7 @@ export default function FeedbackPage() {
         }}
         className={`card mt-6 overflow-hidden ${dragging ? "shadow-[0_0_0_3px_var(--accent-soft)] ring-1 ring-accent" : ""}`}
       >
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-5 p-5 md:p-6">
           <div>
             <label htmlFor="fb-content" className={label}>
               反馈内容
@@ -188,7 +188,7 @@ export default function FeedbackPage() {
                 value={draft.content}
                 onChange={(e) => setDraft({ ...draft, content: e.target.value })}
                 placeholder="描述遇到的页面、问题或建议…"
-                className={`${field} block resize-y px-4 pb-8 pt-3.5 text-[14.5px] leading-relaxed`}
+                className={`${field} block resize-y px-4 pb-8 pt-3.5 text-[16px] leading-relaxed md:text-[14.5px]`}
               />
               <span className="mono pointer-events-none absolute bottom-3 right-4 text-[11px] text-ink-4">
                 {draft.content.length} / {MAX_TEXT}
@@ -200,7 +200,7 @@ export default function FeedbackPage() {
             <label htmlFor="fb-email" className={label}>
               邮箱 <span className="font-normal text-ink-4">（选填）</span>
             </label>
-            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="用于接收回复" className={`${field} h-11 px-4 text-[14.5px]`} />
+            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="用于接收回复" className={`${field} h-11 px-4 text-[16px] md:text-[14.5px]`} />
           </div>
 
           <div>
@@ -243,8 +243,8 @@ export default function FeedbackPage() {
           </Presence>
         </div>
 
-        <div className="flex flex-col-reverse gap-4 border-t border-line-soft bg-bg-sunk/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:bg-bg-muted/30">
-          <p className="max-w-[65ch] text-[12px] leading-relaxed text-ink-4 sm:max-w-[400px]">
+        <div className="flex flex-col-reverse gap-4 border-t border-line-soft bg-bg-sunk/50 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6 dark:bg-bg-muted/30">
+          <p className="max-w-[65ch] text-[12px] leading-relaxed text-ink-4 md:max-w-[400px]">
             请勿提交密钥、身份证件或敏感信息。发送即表示知悉内容将按
             <Link to="/privacy" className="text-accent hover:underline">
               隐私说明
@@ -254,7 +254,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={!canSend}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-6 text-[14px] font-medium text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:bg-line-strong disabled:text-ink-4 sm:self-auto"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[16px] font-medium text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:bg-line-strong disabled:text-ink-4 md:h-10 md:w-auto md:text-[14px]"
           >
             {state.kind === "sending" && <RingMark className="size-4" spinning />}
             发送反馈

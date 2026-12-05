@@ -72,7 +72,7 @@ export default function Plaza() {
 
           <Divider />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {figures.map(([label, value]) => (
               <div
                 key={label}
@@ -125,7 +125,7 @@ export default function Plaza() {
                       <Text type="body" weight="medium" maxLines={1} className="min-w-0 flex-1">
                         {item.title}
                       </Text>
-                      <Text type="supporting" color="secondary" className="hidden shrink-0 sm:inline">
+                      <Text type="supporting" color="secondary" className="hidden shrink-0 md:inline">
                         {item.source.name}
                       </Text>
                     </HStack>
@@ -140,7 +140,7 @@ export default function Plaza() {
       <section>
         <Heading level={2} className="mb-3">生存指南</Heading>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {GUIDES.map((guide) => (
             <ClickableCard
               key={guide.n}

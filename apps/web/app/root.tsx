@@ -108,10 +108,10 @@ function SiteShell({
         跳到正文
       </a>
       <Sidebar changelogVersion={changelogVersion} memberAuth={memberAuth} siteUrls={siteUrls} />
-      {/* Mobile shell (≤ 960px): one centred column, the tab bar below. Desktop: the page fills the main area
-          up to the list width (--page-max-wide), centred beyond it. */}
-      <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-[72px] lg:pt-6">
-        <div className="mx-auto w-full max-w-[800px] px-4 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
+      {/* Mobile (< 768px): single column with 16px side margins. Tablet (768px–1023px): 32px side margins.
+          Desktop (≥ 1024px): sidebar + main area filling up to --page-max-wide. */}
+      <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-8 lg:pb-[72px] lg:pt-6">
+        <div className="mx-auto w-full px-4 md:px-8 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
       </main>
       <MobileTabBar changelogVersion={changelogVersion} />
       <BackToTop />
@@ -193,12 +193,12 @@ export function ErrorBoundary() {
         <RingMark className="mx-auto mb-5 size-10 text-accent" />
         <div className="mono text-[12px] text-ink-4">{status}</div>
         <h1 className="mt-2 text-[20px] font-bold text-ink">{notFound ? "页面不存在" : "页面加载失败"}</h1>
-        <p role="alert" className="mt-2 max-w-[65ch] text-[13.5px] leading-relaxed text-ink-3">
+        <p role="alert" className="mt-2 max-w-[65ch] text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">
           {notFound
             ? "未能找到对应页面，可能链接有误或内容已下架，请返回精选或浏览全部动态。"
             : "服务端暂时无法响应当前请求，已加载的内容不受影响，请刷新重试或返回精选。"}
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 flex flex-col justify-center gap-2.5 md:flex-row">
           {!notFound && (
             <button type="button" onClick={() => window.location.reload()} className={buttonClass("primary")}>
               刷新重试

@@ -137,7 +137,7 @@ export default function ExperienceForum() {
 
   return (
     <div className="pb-6">
-      <div className="flex items-center justify-between gap-4 pt-5 lg:pt-0">
+      <div className="flex flex-col gap-3 pt-5 md:flex-row md:items-center md:justify-between md:gap-4 lg:pt-0">
         <h1 className="font-serif text-[24px] font-bold text-ink lg:text-[26px]">经验论坛</h1>
         {isSiteMember ? (
           <a href={`${forumBase}/submit-post`} className={postBtnClass}>

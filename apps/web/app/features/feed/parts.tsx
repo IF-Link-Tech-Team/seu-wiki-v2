@@ -12,7 +12,7 @@ export function SourceLine({ item, avatarSize = 16, className = "" }: { item: Pi
       <span className={`flex min-w-0 items-center gap-1.5 ${className}`}>
         <SourceAvatar name={item.x.authorName} avatarUrl={item.x.avatarUrl} avatarSrcSet={item.x.avatarSrcSet} size={avatarSize} />
         <span className="truncate text-ink-3">{item.x.authorName}</span>
-        <span className="hidden shrink-0 text-ink-4 min-[400px]:inline">@{item.x.handle}</span>
+        <span className="hidden shrink-0 text-ink-4 md:inline">@{item.x.handle}</span>
       </span>
     );
   }
@@ -63,8 +63,8 @@ export function StarButton({ item, size = 26, className = "", label = false }: {
         });
         if (added) setPulse((p) => p + 1);
       }}
-      style={label ? { height: size } : { width: size, height: size }}
-      className={`relative z-10 inline-flex shrink-0 items-center justify-center rounded-control transition-colors duration-150 ${label ? "gap-1.5 px-3 text-[13px] font-medium" : ""} ${on ? "text-accent" : label ? "text-ink-2 hover:bg-bg-sunk hover:text-ink" : "text-ink-4 hover:bg-bg-sunk hover:text-ink-2"} ${className}`}
+      style={label ? undefined : { width: size, height: size }}
+      className={`relative z-10 inline-flex shrink-0 items-center justify-center rounded-control transition-colors duration-150 ${label ? `min-h-11 gap-1.5 px-3 text-[15px] font-medium md:min-h-0 md:text-[13px] ${size >= 40 ? "md:h-10" : "md:h-9"}` : ""} ${on ? "text-accent" : label ? "text-ink-2 hover:bg-bg-sunk hover:text-ink" : "text-ink-4 hover:bg-bg-sunk hover:text-ink-2"} ${className}`}
     >
       <span key={pulse} className={`flex ${pulse ? "anim-bump" : ""}`}>
         <IconBookmark size={label ? 16 : Math.round(size * 0.6)} filled={on} />

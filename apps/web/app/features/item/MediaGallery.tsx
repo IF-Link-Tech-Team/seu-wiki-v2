@@ -33,13 +33,13 @@ export function MediaGallery({ media, postUrl }: { media: MediaView[]; postUrl: 
   const tile = `group relative overflow-hidden rounded-tile border border-line-soft bg-bg-sunk ${single ? "max-w-[420px]" : "aspect-[16/10]"}`;
   return (
     <>
-      <div className={`mt-5 grid gap-2 ${single ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3"}`}>
+      <div className={`mt-5 grid gap-2 ${single ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
         {shown.map((m) => {
           const img = (
             <img
               src={m.poster ?? m.url}
               srcSet={m.srcSet}
-              sizes={single ? "auto, (min-width: 460px) 420px, calc(100vw - 32px)" : "auto, (min-width: 800px) 248px, (min-width: 640px) calc(33.333vw - 19px), calc(50vw - 24px)"}
+              sizes={single ? "auto, (min-width: 768px) 420px, calc(100vw - 32px)" : "auto, (min-width: 1024px) 248px, (min-width: 768px) calc(50vw - 36px), calc(100vw - 32px)"}
               width={m.width ?? undefined}
               height={m.height ?? undefined}
               decoding="async"
@@ -67,7 +67,7 @@ export function MediaGallery({ media, postUrl }: { media: MediaView[]; postUrl: 
             aria-modal="true"
             aria-label="图片"
             onClick={() => setOpen(null)}
-            className="fixed inset-0 z-[80] grid cursor-zoom-out place-items-center bg-black/85 p-4 sm:p-10"
+            className="fixed inset-0 z-[80] grid cursor-zoom-out place-items-center bg-black/85 p-4 md:p-10"
           >
             <img
               src={open?.url}

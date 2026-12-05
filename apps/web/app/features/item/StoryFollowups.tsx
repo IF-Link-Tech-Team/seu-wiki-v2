@@ -52,12 +52,12 @@ function Followups({items, more, story}: {items: StoryFollowup[]; more: boolean;
       <ul className="divide-y divide-line-soft">
         {items.map((d) => (
           <li key={d.factId}>
-            <Link to={`/items/${d.representative.id}`} className="group flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:gap-3">
+            <Link to={`/items/${d.representative.id}`} className="group flex flex-col gap-0.5 py-2.5 md:flex-row md:items-baseline md:gap-3">
               <span className="flex min-w-0 flex-1 items-baseline gap-2">
                 <span className="shrink-0 rounded-mark bg-accent-soft px-1 text-[10.5px] leading-[16px] text-accent">同事件</span>
-                <span className="min-w-0 text-[13.5px] leading-snug text-ink-2 group-hover:text-accent sm:truncate">{d.representative.title}</span>
+                <span className="min-w-0 text-[16px] leading-snug text-ink-2 group-hover:text-accent md:truncate md:text-[13.5px]">{d.representative.title}</span>
               </span>
-              <span className="shrink-0 pl-[46px] text-[12px] text-ink-4 sm:pl-0" suppressHydrationWarning>
+              <span className="shrink-0 pl-[46px] text-[12px] text-ink-4 md:pl-0" suppressHydrationWarning>
                 {shortSourceName(d.representative.source.name)} · {publishedDateTime(d.representative.publishedAt ?? d.representative.timelineAt, d.representative.publishedAt ? d.representative.publishedAtPrecision : "unknown")}
               </span>
             </Link>

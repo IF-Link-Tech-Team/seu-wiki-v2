@@ -24,11 +24,11 @@ const emptyProfile = (): SubscriptionProfile => ({
 });
 
 const secondaryBtn =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 const primaryBtn =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
 const dangerBtn =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[13px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
 export function meta() {
   return pageMeta({ title: "我的订阅", path: "/subscription", noindex: true });
