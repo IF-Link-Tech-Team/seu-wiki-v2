@@ -1,6 +1,6 @@
 // 首页：默认「精选」信息流（过门槛、全员一致）；分类 tab 是不设门槛的全量列表（按时间倒序），
 // 「全部」tab 在 /all。信源（学院/部门）筛选对两种模式都生效。
-import { data as withHeaders, redirect, useLoaderData, useSearchParams } from "react-router";
+import { data as withHeaders, Link, redirect, useLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/home";
 import type { PoolResponse, SourceListResponse, TimelineResponse } from "@aihot/contracts/site";
 import { CATEGORY_LABELS, isCategoryKey, isChannelKey, type CategoryKey } from "@aihot/contracts/taxonomy";
@@ -9,6 +9,7 @@ import { listPath, organizationLd, pageMeta } from "../lib/seo";
 import { Timeline } from "../features/feed/Timeline";
 import { FeedTopBar } from "../features/feed/FeedTopBar";
 import { DayList, Pagination } from "../features/feed/DayList";
+import { buttonClass } from "../components/ui/Controls";
 import { EmptyState } from "../components/ui/Page";
 
 function parseSourcesParam(url: URL): string[] | null {
@@ -104,7 +105,14 @@ export default function Home() {
         <>
           {pool.items.length === 0 ? (
             <div className="mt-2 lg:card">
-              <EmptyState title="没有找到相关内容">这个筛选下暂时没有内容。</EmptyState>
+              <EmptyState
+                title="暂无匹配动态"
+                action={
+                  <Link to="/" className={buttonClass("secondary")}>
+                    重置筛选
+                  </Link>
+                }
+              />
             </div>
           ) : (
             <DayList items={pool.items} todayCount={pool.todayCount} showTags />

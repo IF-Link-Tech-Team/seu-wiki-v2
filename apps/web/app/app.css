@@ -323,8 +323,17 @@
     color: inherit;
     text-decoration: none;
   }
+  em, i {
+    font-style: normal;
+    font-weight: 600;
+  }
   button {
     cursor: pointer;
+    transition-property: transform, opacity;
+    transition-duration: 150ms;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.96);
   }
   button:disabled {
     cursor: default;
@@ -353,7 +362,7 @@
     color: var(--ink-4);
     background: var(--bg-sunk);
     border: 1px solid var(--line-soft);
-    transition: color 120ms, background-color 120ms, border-color 120ms;
+    transition: transform 120ms, opacity 120ms;
   }
   a.chip:hover {
     color: var(--accent);
@@ -392,7 +401,7 @@
     background: var(--paper-bg);
     color: var(--paper-ink);
     box-shadow: var(--paper-shadow);
-    transition: transform 180ms var(--ease-out-quart), box-shadow 180ms var(--ease-out-quart), border-color 180ms;
+    transition: transform 180ms var(--ease-out-quart), opacity 180ms var(--ease-out-quart);
   }
   .paper-note-amber {
     --paper-bg: var(--paper-amber-bg);
@@ -437,14 +446,14 @@
     background: var(--paper-toggle-bg);
     color: var(--paper-toggle-ink);
     box-shadow: var(--paper-toggle-shadow);
-    transition: transform 160ms var(--ease-out-quart), border-color 160ms, background-color 160ms;
+    transition: transform 160ms var(--ease-out-quart), opacity 160ms var(--ease-out-quart);
   }
   .paper-toggle:hover {
     border-color: var(--line-strong);
     transform: translateY(-1px);
   }
   .paper-toggle:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
   }
   .glass-bar {
     background: var(--glass-bg);
@@ -551,10 +560,8 @@
 @utility card-hover {
   cursor: pointer;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
   &:hover {
     transform: translateY(-1.5px);
     background-color: var(--surface-hover);
@@ -665,14 +672,14 @@
 
 .topic-bubble-node {
   transition:
-    left 360ms cubic-bezier(0.22, 1.08, 0.36, 1),
-    top 360ms cubic-bezier(0.22, 1.08, 0.36, 1);
+    transform 240ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    opacity 240ms cubic-bezier(0.22, 1.08, 0.36, 1);
 }
 .topic-bubble-burst {
-  animation: topic-bubble-burst 320ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+  animation: topic-bubble-burst 260ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
 }
-.anim-collapse-in { animation: aihot-collapse-in var(--anim-ms, 240ms) var(--ease-out-quart) both; }
-.anim-collapse-out { animation: aihot-collapse-out var(--anim-ms, 240ms) var(--ease-out-quart) both; }
+.anim-collapse-in { animation: aihot-collapse-in var(--anim-ms, 220ms) var(--ease-out-quart) both; }
+.anim-collapse-out { animation: aihot-collapse-out var(--anim-ms, 220ms) var(--ease-out-quart) both; }
 .anim-fade-in { animation: aihot-fade-in var(--anim-ms, 160ms) ease-out both; }
 .anim-fade-out { animation: aihot-fade-out var(--anim-ms, 160ms) ease-in both; }
 .anim-drop-in { animation: aihot-drop-in 140ms var(--ease-out-quart) both; }
@@ -680,29 +687,29 @@
 .anim-search-drop-in { animation: aihot-search-drop-in 200ms ease-out both; }
 .anim-search-drop-out { animation: aihot-search-drop-out 200ms ease-out both; }
 
-/* Scroll reveal: enter from 24px below with 400ms ease-out when 15% in viewport (once). */
+/* Scroll reveal: enter from 16px below with 260ms ease-out when 15% in viewport (once). */
 .reveal-pending {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(16px);
   will-change: opacity, transform;
 }
 .reveal-visible {
   opacity: 1;
   transform: none;
   transition:
-    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .anim-notice-in { animation: aihot-notice-in 200ms var(--ease-out-quart) both; }
 .anim-zoom-in { animation: aihot-zoom-in 180ms var(--ease-out-quart) both; }
 .anim-zoom-out, .anim-fade-out > .lightbox-img { animation: aihot-zoom-out 160ms ease-in both; }
-.anim-sheet-in { animation: aihot-sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.anim-sheet-out, .anim-fade-out > .poster-sheet { animation: aihot-sheet-out 220ms cubic-bezier(0.4, 0, 1, 1) both; }
+.anim-sheet-in { animation: aihot-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-sheet-out, .anim-fade-out > .poster-sheet { animation: aihot-sheet-out 200ms cubic-bezier(0.4, 0, 1, 1) both; }
 .anim-slide-in-x { animation: aihot-slide-in-x 160ms var(--ease-out-quart) both; }
 .anim-swap-in { animation: aihot-swap-in 120ms var(--ease-out-quart) both; }
-.anim-bump { animation: aihot-bump 320ms var(--ease-out-quart) both; }
-.anim-pop-in { animation: aihot-pop-in 460ms var(--ease-out-quart) both; }
-.anim-draw { stroke-dasharray: 1; animation: aihot-draw 900ms var(--ease-out-quart) both; }
+.anim-bump { animation: aihot-bump 240ms var(--ease-out-quart) both; }
+.anim-pop-in { animation: aihot-pop-in 260ms var(--ease-out-quart) both; }
+.anim-draw { stroke-dasharray: 1; animation: aihot-draw 280ms var(--ease-out-quart) both; }
 
 /* Cross-fade between pages; the theme switch fades the whole document. */
 ::view-transition-old(root),
@@ -717,6 +724,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .reveal-pending {
+    opacity: 1;
+    transform: none;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -733,6 +744,7 @@
  * line, at 1.8 with a little tracking; paragraphs a good breath apart.
  */
 .prose {
+  max-width: 65ch;
   color: var(--prose-ink);
   font-size: 17px;
   line-height: 1.8;
@@ -772,10 +784,9 @@ aside.doc-note-danger { border-left-color: var(--hot); }
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
   text-underline-offset: 3px;
-  transition: text-decoration-color 120ms;
 }
 .prose a:hover { text-decoration-color: var(--accent); }
-.prose strong, .prose b { color: var(--ink); font-weight: 650; }
+.prose strong, .prose b, .prose em, .prose i { color: var(--ink); font-style: normal; font-weight: 650; }
 .prose ul, .prose ol { padding-left: 1.4em; }
 .prose ul { list-style: disc; }
 .prose ol { list-style: decimal; }
@@ -880,5 +891,5 @@ body:has([data-sticky-topbar="stuck"]) {
   animation: cr-pulse 2s ease-in-out infinite;
 }
 @keyframes cr-pulse {
-  50% { box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 6%, transparent); }
+  50% { opacity: 0.55; transform: scale(1.18); }
 }

@@ -33,10 +33,10 @@ function SiteCard({ site }: { site: OfficialSite }) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="card card-hover group flex h-full flex-col justify-between gap-2.5 px-4 py-3.5"
+      className="card card-hover group flex min-h-11 h-full flex-col justify-between gap-3 px-4 py-4 active:scale-[0.96]"
     >
       <div className="flex items-center gap-2">
-        <span className="min-w-0 truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink transition-colors duration-200 group-hover:text-accent">
+        <span className="min-w-0 truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink group-hover:text-accent">
           {site.name}
         </span>
         {site.networkTag === "campus" && (
@@ -51,11 +51,11 @@ function SiteCard({ site }: { site: OfficialSite }) {
         )}
         <IconArrowUpRight
           size={15}
-          className="ml-auto shrink-0 text-ink-4 transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px] group-hover:text-ink"
+          className="ml-auto shrink-0 text-ink-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px] group-hover:text-ink"
         />
       </div>
       <div className="flex items-center">
-        <span className="mono inline-flex max-w-full truncate rounded-mark border border-line-soft bg-bg-sunk/80 px-2 py-0.5 text-[11.5px] leading-snug text-ink-3 transition-colors duration-200 group-hover:border-line-strong group-hover:text-ink">
+        <span className="mono inline-flex max-w-full truncate rounded-mark border border-line-soft bg-bg-sunk/80 px-2 py-0.5 text-[11.5px] leading-snug text-ink-3 group-hover:border-line-strong group-hover:text-ink">
           {site.host}
         </span>
       </div>
@@ -74,14 +74,14 @@ export default function OfficialNavPage() {
     <div className="pb-10">
       <FeedTopBar active="nav" title="官网导航" sourceOptions={sourceOptions} sourceTargetPath="/" />
 
-      <div className="space-y-7 pt-1">
+      <div className="space-y-8 pt-1">
         {groups.map((section) => (
           <section key={section.key} aria-labelledby={`official-nav-${section.key}`}>
             <h2 id={`official-nav-${section.key}`} className="mb-3 text-[20px] font-bold leading-snug tracking-[-0.015em] text-accent">
               {section.name}
             </h2>
             <ul
-              className={`grid gap-2.5 ${
+              className={`grid gap-3 ${
                 section.sites.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 xl:grid-cols-3"
               }`}
             >

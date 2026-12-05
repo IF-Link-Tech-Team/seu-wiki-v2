@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { IconExternal, IconMessage, IconPen } from "../../components/icons";
+import { buttonClass } from "../../components/ui/Controls";
 import { EmptyState } from "../../components/ui/Page";
 import { monthDayTime } from "../../lib/format";
 
@@ -101,19 +102,17 @@ export function ForumPostsPanel({
   if (!isSignedIn) {
     return (
       <EmptyState
-        title="登录后管理你的帖子与互动"
+        title="登录后管理帖子"
         action={
           configured ? (
-            <a href={signInHref} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88">
-              登录 IF.Link 账号
+            <a href={signInHref} className={buttonClass("primary")}>
+              登录账号
             </a>
           ) : (
-            <span className="text-[13px] text-ink-4">登录暂未启用</span>
+            <span className="text-[13px] text-ink-4">暂未开放登录</span>
           )
         }
-      >
-        登录后即可在经验论坛发帖、查看评论与回复动态，并管理个人帖子。
-      </EmptyState>
+      />
     );
   }
 
@@ -129,22 +128,13 @@ export function ForumPostsPanel({
   return (
     <div className="space-y-5">
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <h2 className="text-[15.5px] font-semibold text-ink">经验论坛创作与管理</h2>
-          <p className="mt-1 text-[13px] text-ink-3">发帖、编辑/删除历史帖子与查看完整评论记录均在经验论坛（{forumHost}）完成。</p>
-        </div>
+        <h2 className="text-[15.5px] font-semibold text-ink">经验论坛</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`${forumBase}/submit-post`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast transition-opacity hover:opacity-88"
-          >
-            <IconPen size={14} /> 去发帖
+          <a href={`${forumBase}/submit-post`} className={buttonClass("primary")}>
+            <IconPen size={14} /> 发布帖子
           </a>
-          <a
-            href={profileUrl}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink"
-          >
-            我的发帖与评论 <IconExternal size={13} />
+          <a href={profileUrl} className={buttonClass("secondary")}>
+            查看主页 <IconExternal size={13} />
           </a>
         </div>
       </div>
@@ -162,30 +152,32 @@ export function ForumPostsPanel({
               type="button"
               disabled={marking}
               onClick={() => void markAllRead()}
-              className="text-[12.5px] font-medium text-accent hover:text-accent-ink disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-[12.5px] font-medium text-accent transition-[transform,opacity] duration-150 hover:bg-accent-softer active:scale-[0.96] disabled:opacity-50"
             >
-              {marking ? "处理中…" : "全部标为已读"}
+              {marking ? "标记中…" : "全部已读"}
             </button>
           )}
         </div>
 
         {status === "loading" || status === "idle" ? (
-          <p className="mt-3 text-[13px] text-ink-4">正在加载论坛互动消息…</p>
+          <p className="mt-3 text-[13px] text-ink-4">正在加载互动消息…</p>
         ) : status === "unauthorized" ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3.5 text-[13px] text-ink-3">
-            <span>主站已登录，但论坛（{forumHost}）会话尚未同步。点右侧打开论坛确认一次即可在此看到评论和回复。</span>
-            <a href={forumBase} className="font-medium text-accent hover:text-accent-ink">
-              同步论坛登录态 →
+            <span className="max-w-[65ch]">论坛（{forumHost}）会话尚未同步，打开论坛确认登录即可同步互动消息。</span>
+            <a href={forumBase} className="font-medium text-accent hover:underline">
+              同步登录 →
             </a>
           </div>
         ) : status === "error" ? (
-          <p className="mt-3 rounded-tile border border-line bg-surface px-4 py-3 text-[13px] text-ink-3">暂时无法读取论坛互动消息，请稍后刷新或直接前往论坛查看。</p>
+          <p role="alert" className="mt-3 max-w-[65ch] rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13px] text-hot">
+            互动消息加载失败：论坛接口暂时无响应，请刷新页面重试或直接打开论坛查看。
+          </p>
         ) : notifications.length === 0 ? (
           <div className="mt-3 flex flex-col items-center rounded-card border border-dashed border-line-strong px-6 py-10 text-center">
             <IconMessage size={20} className="text-ink-4" />
-            <p className="mt-3 text-[13px] text-ink-3">还没有收到新的评论或回复。</p>
-            <a href={`${forumBase}/submit-post`} className="mt-3 text-[12.5px] font-medium text-accent hover:text-accent-ink">
-              去经验论坛发一篇帖子 →
+            <p className="mt-3 text-[13.5px] font-medium text-ink-2">暂无互动消息</p>
+            <a href={`${forumBase}/submit-post`} className={`mt-4 ${buttonClass("secondary")}`}>
+              发布帖子
             </a>
           </div>
         ) : (

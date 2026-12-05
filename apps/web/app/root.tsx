@@ -188,20 +188,27 @@ export function ErrorBoundary() {
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const notFound = status === 404;
   const body = (
-    <div className="flex min-h-[70vh] items-center justify-center px-2 py-16">
-      <div className="max-w-sm text-center">
+    <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+      <div className="flex max-w-[65ch] flex-col items-center text-center">
         <RingMark className="mx-auto mb-5 size-10 text-accent" />
         <div className="mono text-[12px] text-ink-4">{status}</div>
-        <h1 className="mt-1.5 text-[20px] font-bold text-ink">{notFound ? "这里没有内容" : "暂时无法加载"}</h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-ink-3">
-          {notFound ? "你访问的页面不存在，或内容已不再公开。" : "服务暂时繁忙，请稍后再试。已经加载过的内容不受影响。"}
+        <h1 className="mt-2 text-[20px] font-bold text-ink">{notFound ? "页面不存在" : "页面加载失败"}</h1>
+        <p role="alert" className="mt-2 max-w-[65ch] text-[13.5px] leading-relaxed text-ink-3">
+          {notFound
+            ? "未能找到对应页面，可能链接有误或内容已下架，请返回精选或浏览全部动态。"
+            : "服务端暂时无法响应当前请求，已加载的内容不受影响，请刷新重试或返回精选。"}
         </p>
-        <div className="mt-6 flex justify-center gap-2.5">
-          <Link to="/" className={buttonClass("primary")}>
-            回到精选
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {!notFound && (
+            <button type="button" onClick={() => window.location.reload()} className={buttonClass("primary")}>
+              刷新重试
+            </button>
+          )}
+          <Link to="/" className={buttonClass(notFound ? "primary" : "secondary")}>
+            返回精选
           </Link>
           <Link to="/all" className={buttonClass("secondary")}>
-            浏览全部动态
+            浏览全部
           </Link>
         </div>
       </div>

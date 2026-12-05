@@ -1,6 +1,6 @@
-import { SITE } from "@aihot/industry/site";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { buttonClass } from "../../components/ui/Controls";
 import { Presence } from "../../components/ui/Presence";
 import { exportBundle, importBundle, removeStar, useStarred, type ImportReport } from "../../lib/local-state";
 import { fullDateTime, monthDayTime, publishedDateTime, shortSourceName } from "../../lib/format";
@@ -91,27 +91,24 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
       const report = importBundle(await file.text());
       setNotice({ kind: report.readFailed ? "error" : "ok", text: `导入完成：${reportText(report)}` });
     } catch (e) {
-      setNotice({ kind: "error", text: e instanceof Error ? e.message : "导入失败" });
+      setNotice({ kind: "error", text: e instanceof Error ? e.message : "导入备份失败：文件格式不兼容，请检查 JSON 备份文件后重试。" });
     }
   };
 
-  const action = "text-[12.5px] text-ink-3 transition-colors hover:text-accent";
+  const action = "inline-flex min-h-11 items-center rounded-full px-3 text-[12.5px] font-medium text-ink-3 transition-[transform,opacity] duration-150 hover:bg-bg-sunk hover:text-accent active:scale-[0.96]";
 
   return (
     <div className="space-y-6">
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[16px] font-semibold text-ink">资讯收藏</h2>
-            <p className="mt-0.5 text-[12.5px] text-ink-3">保存在当前浏览器的 {SITE.name} 资讯收藏，支持导入和导出备份。</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h2 className="text-[16px] font-semibold text-ink">资讯收藏</h2>
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => fileRef.current?.click()} className={action}>
-              导入文件
+              导入备份
             </button>
             {mounted && starred.length > 0 && (
-              <button type="button" onClick={doExport} className={`${action} inline-flex items-center gap-1`}>
-                <IconDownload size={13} /> 导出
+              <button type="button" onClick={doExport} className={`${action} gap-1`}>
+                <IconDownload size={13} /> 导出备份
               </button>
             )}
             <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => doImport(e.target.files?.[0])} />
@@ -120,10 +117,10 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
 
         <Presence show={!!notice} enter="anim-notice-in" exit="anim-fade-out" duration={160}>
           <div
-            role="status"
-            className={`mt-3 flex items-start justify-between gap-3 rounded-tile px-4 py-2.5 text-[13px] ${notice?.kind === "ok" ? "bg-accent-soft text-accent-ink dark:text-accent" : "bg-hot-soft text-hot"}`}
+            role={notice?.kind === "error" ? "alert" : "status"}
+            className={`mt-3 flex items-start justify-between gap-3 rounded-tile border px-4 py-3 text-[13px] ${notice?.kind === "ok" ? "border-accent/25 bg-accent-soft text-accent-ink dark:text-accent" : "border-hot/25 bg-hot-soft text-hot"}`}
           >
-            {notice?.text}
+            <span className="max-w-[65ch]">{notice?.text}</span>
             <button type="button" aria-label="关闭" onClick={() => setNotice(null)} className="shrink-0 opacity-70 hover:opacity-100">
               <IconClose size={14} />
             </button>
@@ -133,9 +130,9 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
         {!mounted ? null : starred.length === 0 ? (
           <div className="mt-3 flex flex-col items-center rounded-card border border-dashed border-line-strong px-6 py-10 text-center">
             <IconBookmark size={20} className="text-ink-4" />
-            <p className="mt-3 text-[13px] text-ink-3">还没有收藏资讯。在任意一条资讯详情页点击收藏即可添加。</p>
-            <Link to="/" className="mt-3 text-[12.5px] font-medium text-accent hover:text-accent-ink">
-              去信息广场看看 →
+            <p className="mt-3 text-[13.5px] font-medium text-ink-2">暂无收藏资讯</p>
+            <Link to="/" className={`mt-4 ${buttonClass("secondary")}`}>
+              浏览广场
             </Link>
           </div>
         ) : (
@@ -182,30 +179,34 @@ export function StarredPanel({ forumBase, isSignedIn }: { forumBase: string; isS
 
       <section className="border-t border-line-soft pt-5">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[16px] font-semibold text-ink">论坛帖子收藏</h2>
-            <p className="mt-0.5 text-[12.5px] text-ink-3">同步你在经验论坛收藏的帖子。</p>
-          </div>
-          <a href={forumBase} className="inline-flex items-center gap-1 text-[12.5px] text-ink-3 hover:text-accent">
+          <h2 className="text-[16px] font-semibold text-ink">论坛帖子收藏</h2>
+          <a href={forumBase} className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[12.5px] font-medium text-ink-3 hover:text-accent">
             打开论坛 <IconExternal size={13} />
           </a>
         </div>
 
         {!isSignedIn ? (
-          <p className="mt-3 rounded-tile border border-line bg-surface px-4 py-3 text-[13px] text-ink-3">登录 IF.Link 账号后可同步查看论坛收藏的帖子。</p>
+          <p className="mt-3 rounded-tile border border-line bg-surface px-4 py-3 text-[13px] text-ink-3">登录后同步查看论坛收藏。</p>
         ) : forumState.kind === "loading" || forumState.kind === "idle" ? (
           <p className="mt-3 text-[13px] text-ink-4">正在加载论坛收藏…</p>
         ) : forumState.kind === "unauthorized" ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-tile border border-line bg-surface px-4 py-3 text-[13px] text-ink-3">
-            <span>你的论坛会话尚未在当前浏览器同步，前往论坛确认一次即可自动加载收藏。</span>
-            <a href={forumBase} className="font-medium text-accent hover:text-accent-ink">
-              同步论坛登录态 →
+            <span className="max-w-[65ch]">论坛会话尚未同步，打开论坛确认登录即可加载收藏。</span>
+            <a href={forumBase} className="font-medium text-accent hover:underline">
+              同步登录 →
             </a>
           </div>
         ) : forumState.kind === "error" ? (
-          <p className="mt-3 rounded-tile border border-line bg-surface px-4 py-3 text-[13px] text-ink-3">论坛收藏暂时无法加载，请稍后刷新或直接前往论坛查看。</p>
+          <p role="alert" className="mt-3 max-w-[65ch] rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13px] text-hot">
+            论坛收藏加载失败：论坛接口暂时无响应，请刷新页面重试或直接打开论坛查看。
+          </p>
         ) : forumState.items.length === 0 ? (
-          <p className="mt-3 rounded-tile border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-3">还没有收藏论坛帖子。</p>
+          <div className="mt-3 flex flex-col items-center rounded-tile border border-dashed border-line-strong px-4 py-6 text-center">
+            <p className="text-[13px] text-ink-3">暂无收藏帖子</p>
+            <a href={forumBase} className={`mt-3 ${buttonClass("secondary")}`}>
+              打开论坛
+            </a>
+          </div>
         ) : (
           <ul className="mt-3 space-y-2.5">
             {forumState.items.map((b) => {
