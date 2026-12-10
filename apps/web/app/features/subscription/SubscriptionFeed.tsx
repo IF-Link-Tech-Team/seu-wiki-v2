@@ -7,7 +7,7 @@ import { ActivityTimes } from "../feed/ActivityTimes";
 import { StarButton } from "../feed/parts";
 
 const button =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
 function profileSubscribedGroupIds(profile: SubscriptionProfile): string[] {
   const chosen = new Set(profile.topicGroups ?? []);
@@ -79,7 +79,7 @@ export function SubscriptionFeed({
       await onSave(next);
       setUnsaved(false);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "保存显示设置失败：服务端未能写入偏好，请点击重试保存。");
+      setError(error instanceof Error ? error.message : "设置未能保存，请重试。");
       throw error;
     }
   }
@@ -132,7 +132,7 @@ export function SubscriptionFeed({
               type="button"
               disabled={saving}
               aria-pressed={presentation.view === view}
-              className={`min-h-10 rounded-full px-3.5 text-[13px] transition-[transform,opacity] duration-150 active:scale-[0.96] ${
+              className={`min-h-8 rounded-full px-3.5 text-[13px] transition-colors ${
                 presentation.view === view
                   ? "bg-raised font-semibold text-accent-ink shadow-[var(--shadow-thumb)] dark:text-accent"
                   : "text-ink-3 hover:text-ink"
@@ -154,20 +154,20 @@ export function SubscriptionFeed({
           disabled={saving}
           onClick={() => setSettings(true)}
         >
-          设置重点
+          设置重点主题
         </button>
       </div>
 
       {unsaved && !settings && (
         <div
           role={error ? "alert" : "status"}
-          className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-tile border px-4 py-3 text-[13px] ${
+          className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-tile border px-4 py-2.5 text-[13px] ${
             error
               ? "border-hot/25 bg-hot-soft text-hot"
               : "border-line bg-surface-2 text-ink-3"
           }`}
         >
-          <span className="max-w-[65ch]">{error || "正在保存显示设置…"}</span>
+          <span>{error || "正在保存显示设置…"}</span>
           {error && (
             <button
               type="button"
@@ -210,7 +210,7 @@ export function SubscriptionFeed({
               type="button"
               aria-expanded={upcomingOpen}
               onClick={() => setUpcomingOpen((v) => !v)}
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-[12.5px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:text-ink active:scale-[0.96]"
+              className="inline-flex min-h-8 items-center rounded-full border border-line bg-surface px-3 text-[12px] font-medium text-ink-2 hover:text-ink"
             >
               {upcomingOpen ? "收起提醒" : "展开提醒"}
             </button>
@@ -235,7 +235,7 @@ export function SubscriptionFeed({
                   className={button + " mt-3"}
                   onClick={() => setAllUpcoming(!allUpcoming)}
                 >
-                  {allUpcoming ? "收起其余" : `展开其余 ${upcoming.length - 6} 条`}
+                  {allUpcoming ? "收起其余提醒" : `展开其余 ${upcoming.length - 6} 条提醒`}
                 </button>
               )}
             </>
@@ -265,22 +265,25 @@ export function SubscriptionFeed({
 
           {!days.length && (
             <div className="card p-8 text-center">
-              <h2 className="text-[16px] font-semibold text-ink">
-                {query ? `未匹配「${query}」` : "暂无匹配通知"}
-              </h2>
-              <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <h2 className="text-[16px] font-semibold text-ink">暂时没有相关消息</h2>
+              <p className="mt-2 text-[13.5px] text-ink-3">
+                {query
+                  ? `订阅流中未找到包含「${query}」的内容，可清空搜索词或调整关注方向。`
+                  : "最近时间窗内暂无匹配通知，试试在订阅偏好中添加更多关注方向或学院。"}
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 {query && (
                   <button type="button" className={button} onClick={() => onQuery("")}>
-                    清空搜索
+                    清空搜索词
                   </button>
                 )}
                 {onEditPreferences && (
                   <button
                     type="button"
                     onClick={onEditPreferences}
-                    className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96]"
+                    className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-[13.5px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink"
                   >
-                    调整偏好
+                    调整订阅偏好
                   </button>
                 )}
               </div>
@@ -326,7 +329,7 @@ export function SubscriptionFeed({
               disabled={loading || data.page <= 1}
               onClick={() => onPage(data.page - 1)}
             >
-              查看上页
+              上一页
             </button>
             <span aria-live="polite" className="text-[13px] text-ink-3">
               {data.page} / {data.pageCount}
@@ -337,7 +340,7 @@ export function SubscriptionFeed({
               disabled={loading || data.page >= data.pageCount}
               onClick={() => onPage(data.page + 1)}
             >
-              查看下页
+              下一页
             </button>
           </nav>
         </>
@@ -415,7 +418,7 @@ function TopicSection({
     >
       <div
         className={`flex items-center justify-between gap-2 border-b border-line-soft px-4 py-2.5 ${
-          other ? "bg-bg-sunk/80 text-ink-2" : "bg-surface-2 text-ink"
+          other ? "bg-bg-sunk/80 text-ink-2" : "bg-forest/55 text-forest-ink dark:bg-forest/75"
         }`}
       >
         <h3 className="min-w-0 break-words text-[14px] font-semibold">{name}</h3>
@@ -441,7 +444,7 @@ function TopicSection({
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? "收起列表" : `展开其余 ${items.length - topicPreviewLimit} 条`}
+            {expanded ? "收起更多消息" : `展开其余 ${items.length - topicPreviewLimit} 条消息`}
           </button>
         )}
       </div>
@@ -493,7 +496,7 @@ function SubscriptionCard({
           {longSummary && (
             <button
               type="button"
-              className="-mx-2 mt-1 inline-flex min-h-11 items-center rounded-mark px-2 text-[12px] font-medium text-ink-3 transition-[transform,opacity] duration-150 hover:bg-bg-sunk hover:text-accent active:scale-[0.96]"
+              className="mt-1.5 inline-flex min-h-8 items-center rounded-mark px-1.5 text-[12px] font-medium text-ink-3 transition-colors hover:bg-bg-sunk hover:text-accent"
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
@@ -611,7 +614,7 @@ function ColumnSettings({
             return;
           }
           void onSave({ ...initial, columns: columnsForGroups(selected) }).catch((error) =>
-            setError(error instanceof Error ? error.message : "保存重点主题失败：服务端未能写入分栏配置，请检查网络后点击保存设置重试。"),
+            setError(error instanceof Error ? error.message : "保存失败，请重试。"),
           );
         }}
       >
@@ -619,6 +622,9 @@ function ColumnSettings({
           <h2 id="column-settings-title" className="text-[17px] font-semibold text-ink">
             设置重点主题
           </h2>
+          <p className="mt-1.5 text-[13px] text-ink-3">
+            最多选两个方向在订阅流顶部优先分列展示；建议优先从已订阅方向中挑选。
+          </p>
         </div>
         <div className="max-h-[55dvh] overflow-y-auto p-5">
           <fieldset disabled={saving}>
@@ -704,7 +710,7 @@ function ColumnSettings({
                   setSelected([]);
                 }}
               >
-                清空重点
+                清空重点设置
               </button>
             </div>
           )}
@@ -712,22 +718,22 @@ function ColumnSettings({
           {error && (
             <p
               role="alert"
-              className="mt-4 max-w-[65ch] rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13px] text-hot"
+              className="mt-4 rounded-tile border border-hot/25 bg-hot-soft px-3.5 py-2 text-[13px] text-hot"
             >
               {error}
             </p>
           )}
         </div>
-        <div className="flex flex-col-reverse gap-2.5 border-t border-line bg-surface-2 px-5 py-4 md:flex-row md:justify-end">
+        <div className="flex flex-col-reverse gap-2.5 border-t border-line bg-surface-2 px-5 py-3.5 md:flex-row md:justify-end">
           <button type="button" className={button} disabled={saving} onClick={onCancel}>
-            取消设置
+            取消
           </button>
           <button
             type="submit"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]"
             disabled={saving}
           >
-            {saving ? "保存中…" : "保存设置"}
+            {saving ? "正在保存…" : "保存设置"}
           </button>
         </div>
       </form>

@@ -3,22 +3,22 @@ import { IconChevronDown } from "../icons";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-contrast hover:opacity-88 disabled:opacity-45",
-  secondary: "border border-line-strong bg-surface text-ink-2 hover:bg-surface-2 hover:border-ink-4 hover:text-ink disabled:opacity-50",
+  primary: "bg-accent text-accent-contrast hover:bg-accent-ink disabled:opacity-45",
+  secondary: "border border-line-strong bg-surface text-ink-2 hover:border-ink-4 hover:text-ink disabled:opacity-50",
   ghost: "text-ink-3 hover:bg-bg-sunk hover:text-ink disabled:opacity-50",
-  danger: "bg-hot text-[var(--color-on-error,#ffffff)] hover:opacity-90 disabled:opacity-45",
+  danger: "bg-hot text-white hover:opacity-90 disabled:opacity-45",
 };
 
 type Size = "sm" | "md" | "lg";
 const SIZES: Record<Size, string> = {
-  sm: "min-h-11 px-4 text-[15px] md:min-h-9 md:px-3 md:text-[12.5px]",
-  md: "min-h-11 px-5 text-[16px] md:min-h-10 md:px-4 md:text-[13.5px]",
-  lg: "min-h-11 px-5 text-[16px] md:min-h-11 md:px-5 md:text-[14.5px]",
+  sm: "min-h-11 px-4 text-[15px] md:min-h-0 md:h-8 md:px-3 md:text-[12.5px]",
+  md: "min-h-11 px-5 text-[16px] md:min-h-0 md:h-9 md:px-4 md:text-[13.5px]",
+  lg: "min-h-11 px-5 text-[16px] md:min-h-0 md:h-11 md:px-5 md:text-[14.5px]",
 };
 
 /** The pill button's classes, for links that look like buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md"): string {
-  return `inline-flex w-full md:w-auto items-center justify-center gap-1.5 rounded-full font-medium transition-[transform,opacity] duration-150 active:scale-[0.96] ${SIZES[size]} ${VARIANTS[variant]}`;
+  return `inline-flex w-full md:w-auto items-center justify-center gap-1.5 rounded-full font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${SIZES[size]} ${VARIANTS[variant]}`;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }>(function Button(
@@ -40,7 +40,7 @@ export function Select({ className = "", children, ...rest }: SelectHTMLAttribut
   return (
     <span className={`relative inline-flex ${className}`}>
       <select
-        className="min-h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-4 pr-8 text-[16px] text-ink-2 outline-none hover:border-ink-4 focus-visible:border-[var(--info)] md:min-h-9 md:text-[12.5px]"
+        className="min-h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-3.5 pr-8 text-[16px] text-ink-2 outline-none transition-colors hover:border-ink-4 focus:border-accent md:min-h-0 md:h-8 md:text-[12.5px]"
         {...rest}
       >
         {children}

@@ -276,7 +276,7 @@ function SiteCard({ site }: { site: OfficialSite }) {
       href={site.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="card card-hover group flex min-h-11 h-full items-center gap-3.5 px-4 py-3.5 hover:border-accent/40 active:scale-[0.98]"
+      className="card card-hover group flex h-full items-center gap-3.5 px-4 py-3.5 hover:border-accent/40"
     >
       <span
         aria-hidden="true"
@@ -321,30 +321,29 @@ function SiteCard({ site }: { site: OfficialSite }) {
 
 export default function OfficialNavPage() {
   const { sourceOptions } = useLoaderData<typeof loader>();
-  const groups = OFFICIAL_NAV_GROUPS.map((section) => ({
-    ...section,
-    sites: OFFICIAL_NAV_SITES.filter((s) => s.group === section.key),
-  })).filter((section) => section.sites.length > 0);
 
   return (
     <div className="pb-10">
       <FeedTopBar active="nav" title="官网导航" sourceOptions={sourceOptions} sourceTargetPath="/" />
 
       <div className="space-y-7 pt-1">
-        {groups.map((section) => (
-          <section key={section.key} aria-labelledby={`official-nav-${section.key}`}>
-            <h2 id={`official-nav-${section.key}`} className="mb-3 text-[20px] font-bold leading-snug tracking-[-0.015em] text-accent">
-              {section.name}
-            </h2>
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {section.sites.map((site) => (
-                <li key={site.url}>
-                  <SiteCard site={site} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {OFFICIAL_NAV_GROUPS.map((section) => {
+          const sites = OFFICIAL_NAV_SITES.filter((s) => s.group === section.key);
+          return (
+            <section key={section.key} aria-labelledby={`official-nav-${section.key}`}>
+              <h2 id={`official-nav-${section.key}`} className="mb-3 text-[20px] font-bold leading-snug tracking-[-0.015em] text-accent">
+                {section.name}
+              </h2>
+              <ul data-reveal-group="" className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {sites.map((site) => (
+                  <li key={site.url} data-reveal="">
+                    <SiteCard site={site} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

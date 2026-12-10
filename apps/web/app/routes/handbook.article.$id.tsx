@@ -1,18 +1,15 @@
 // 手册文章页：正文是论坛服务端渲染并消毒过的 HTML（content_html），直接注入 prose。
 import { Link, useLoaderData } from "react-router";
 import type { Route } from "./+types/handbook.article.$id";
-import { getForumPublicBase, forumGet, ForumError, type HandbookArticleDetail } from "../lib/forum.server";
+import { FORUM_BASE, forumGet, ForumError, type HandbookArticleDetail } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 import { beijingDate } from "../lib/format";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const id = params.id ?? "";
   try {
-    const [{ article }, forumBase] = await Promise.all([
-      forumGet<{ article: HandbookArticleDetail }>(`/api/handbook/articles/${encodeURIComponent(id)}`, { signal: request.signal }),
-      getForumPublicBase(),
-    ]);
-    return { article, forumBase };
+    const { article } = await forumGet<{ article: HandbookArticleDetail }>(`/api/handbook/articles/${encodeURIComponent(id)}`, { signal: request.signal });
+    return { article, forumBase: FORUM_BASE };
   } catch (error) {
     if (error instanceof ForumError && error.status === 404) throw new Response("not_found", { status: 404 });
     if (error instanceof ForumError) throw new Response("unavailable", { status: 503 });

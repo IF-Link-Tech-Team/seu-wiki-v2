@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { data as withHeaders, Link, useLoaderData, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/experience-forum";
 import type { loader as rootLoader } from "../root";
-import { getForumPublicBase, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
+import { FORUM_BASE, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 import { PillTabs } from "../components/ui/Tabs";
-import { buttonClass } from "../components/ui/Controls";
 import { ForumPostList, LoadMoreHot } from "../features/forum/ForumPostList";
 import { EmptyState } from "../components/ui/Page";
 import { useMemberState } from "../features/member/AccountEntry";
@@ -15,11 +14,8 @@ import { accountLoginHref } from "../features/member/member-return";
 
 export async function loader({ request }: Route.LoaderArgs) {
   try {
-    const [hot, forumBase] = await Promise.all([
-      forumGet<ForumHotPage>("/api/posts?sort=hot&limit=20", { signal: request.signal }),
-      getForumPublicBase(),
-    ]);
-    return withHeaders({ hot, forumBase }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
+    const hot = await forumGet<ForumHotPage>("/api/posts?sort=hot&limit=20", { signal: request.signal });
+    return withHeaders({ hot, forumBase: FORUM_BASE }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
   } catch (error) {
     if (error instanceof ForumError) throw withHeaders({ message: "unavailable" }, { status: 503 });
     throw error;
@@ -67,47 +63,31 @@ function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteM
         title="登录后查看关注流"
         action={
           isSiteMember ? (
-            <a href={forumBase} className={buttonClass("primary")}>
-              同步登录
+            <a href={forumBase} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]">
+              同步论坛登录态
             </a>
           ) : (
             <Link
               to={accountLoginHref({ tab: "posts", from: "forum-following", redirect: "/experience-forum?tab=following" })}
-              className={buttonClass("primary")}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]"
             >
-              登录账号
+              前往账户管理登录
             </Link>
           )
         }
-      />
-    );
-  }
-  if (state.kind === "error") {
-    return (
-      <EmptyState
-        title="关注流加载失败"
-        action={
-          <a href={forumBase} className={buttonClass("secondary")}>
-            打开论坛
-          </a>
-        }
       >
-        论坛接口暂时无响应或网络中断，请稍后刷新或直接打开论坛查看。
+        {isSiteMember
+          ? "主站已登录，前往经验论坛确认一次会话即可在这里查看关注流。"
+          : "关注流来自你在论坛关注的板块和博主。请先在账户管理中登录 IF.Link 统一账号。"}
       </EmptyState>
     );
   }
+  if (state.kind === "error") {
+    return <EmptyState title="关注流暂时不可用">稍后再试，或直接去论坛查看。</EmptyState>;
+  }
   if (state.posts.length === 0) {
     return (
-      <EmptyState
-        title="暂无关注的板块或博主"
-        action={
-          !state.suggested?.length ? (
-            <a href={forumBase} className={buttonClass("secondary")}>
-              逛逛论坛
-            </a>
-          ) : undefined
-        }
-      >
+      <EmptyState title="还没有关注任何板块或博主">
         {state.suggested && state.suggested.length > 0 ? (
           <span className="mt-1 flex flex-wrap justify-center gap-1.5">
             {state.suggested.map((t) => (
@@ -116,7 +96,9 @@ function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteM
               </a>
             ))}
           </span>
-        ) : undefined}
+        ) : (
+          "去论坛逛逛，关注几个感兴趣的板块吧。"
+        )}
       </EmptyState>
     );
   }
@@ -133,7 +115,7 @@ export default function ExperienceForum() {
   const wantsPost = params.get("intent") === "post";
   const setTab = (key: string) => setParams(key === "following" ? { tab: "following" } : {}, { preventScrollReset: true });
   const postLoginHref = accountLoginHref({ tab: "posts", from: "forum-post", redirect: "/experience-forum?intent=post" });
-  const postBtnClass = `${buttonClass("primary")} shrink-0`;
+  const postBtnClass = "inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-accent px-5 text-[16px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink md:min-h-0 md:h-9 md:w-auto md:px-4 md:text-[13.5px]";
 
   return (
     <div className="pb-6">
@@ -141,19 +123,22 @@ export default function ExperienceForum() {
         <h1 className="font-serif text-[24px] font-bold text-ink lg:text-[26px]">经验论坛</h1>
         {isSiteMember ? (
           <a href={`${forumBase}/submit-post`} className={postBtnClass}>
-            发布帖子
+            发帖
           </a>
         ) : (
           <Link to={postLoginHref} className={postBtnClass}>
-            发布帖子
+            发帖
           </Link>
         )}
       </div>
+      <p className="mt-2 max-w-[560px] text-[16px] leading-relaxed text-ink-3 md:text-[13.5px]">
+        东大人的经验社区。热门按新鲜度与互动加权、置顶优先，对所有人一致；关注是你订阅的板块与博主。
+      </p>
       {wantsPost && isSiteMember && (
-        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[13px] text-accent-ink dark:text-accent">
-          <span>已登录，可发布新帖。</span>
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-tile border border-accent/30 bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink dark:text-accent">
+          <span>已完成登录，可以发布新帖子了。</span>
           <a href={`${forumBase}/submit-post`} className="font-semibold underline underline-offset-2">
-            发布帖子 →
+            立即前往发帖 →
           </a>
         </div>
       )}
@@ -175,19 +160,21 @@ export default function ExperienceForum() {
         {tab === "hot" ? (
           hot.posts.length === 0 ? (
             <EmptyState
-              title="暂无帖子"
+              title="还没有帖子"
               action={
                 isSiteMember ? (
                   <a href={`${forumBase}/submit-post`} className={postBtnClass}>
-                    发布首帖
+                    发第一帖
                   </a>
                 ) : (
                   <Link to={postLoginHref} className={postBtnClass}>
-                    发布首帖
+                    发第一帖
                   </Link>
                 )
               }
-            />
+            >
+              论坛刚开张，来分享你的经验吧。
+            </EmptyState>
           ) : (
             <>
               <ForumPostList posts={hot.posts} forumBase={forumBase} />

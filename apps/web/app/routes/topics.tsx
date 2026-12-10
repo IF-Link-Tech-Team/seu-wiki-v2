@@ -1,6 +1,7 @@
 import { Link, useLoaderData } from "react-router";
 import { apiGet } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
+import { MastheadPaperArt } from "../components/PaperArt";
 
 interface TopicSummary {
   slug: string;
@@ -35,11 +36,16 @@ export default function TopicsPage() {
   const { topics } = useLoaderData<typeof loader>();
   return (
     <div className="pb-10">
-      <header className="editorial-masthead mb-5 pt-5 lg:pt-1">
-        <h1 className="browse-title">按主题看校园</h1>
-        <p className="mt-2 text-[16px] leading-normal text-ink-3 md:text-sm">
-          按部门机构、学院、主题浏览 <span className="num font-semibold text-ink">{topics.length}</span> 个主题，持续汇集近期通知与机会。
-        </p>
+      <header className="editorial-banner mb-5 px-6 py-5">
+        <div className="pointer-events-none absolute -bottom-2 right-4 hidden opacity-90 md:block">
+          <MastheadPaperArt className="h-[112px] w-[228px]" />
+        </div>
+        <div className="relative z-10 md:pr-56">
+          <h1 className="text-[28px] font-extrabold leading-[1.2] tracking-[-0.025em] text-[var(--forest-ink)]">按主题看校园</h1>
+          <p className="mt-2 text-[16px] leading-normal text-[var(--forest-muted)] md:text-sm">
+            按部门机构、学院、主题浏览 <span className="num font-semibold text-[var(--forest-gold)]">{topics.length}</span> 个主题，持续汇集近期通知与机会。
+          </p>
+        </div>
       </header>
       {GROUPS.map((g) => (
         <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-6">

@@ -21,16 +21,6 @@ const TRUST_PROXY = process.env.TRUST_PROXY === "true";
 const CLIENT_DIR = path.resolve(import.meta.dirname, "build/client");
 /** Browsers keep a page at most this long, so a withdrawal reaches them within minutes. */
 const BROWSER_MAX_SECONDS = 300;
-const IS_OFFLINE_SITE =
-  process.env.IFLINK_ENV === "offline" ||
-  process.env.IFLINK_ENV === "preview" ||
-  Boolean(process.env.SITE_URL?.includes("dev.w33d.xyz"));
-const UMAMI_ORIGIN = IS_OFFLINE_SITE ? "https://umami.dev.w33d.xyz" : "https://umami.iflink.tech";
-const FORUM_CONNECT_ORIGIN = (
-  process.env.FORUM_API_BASE ||
-  (IS_OFFLINE_SITE ? "https://seu-forum.dev.w33d.xyz" : "https://forum.seu.wiki")
-).replace(/\/+$/, "");
-
 const WEB_SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -38,12 +28,12 @@ const WEB_SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy": [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${UMAMI_ORIGIN}`,
+    "script-src 'self' 'unsafe-inline' https://umami.iflink.tech",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' https:",
     "font-src 'self' data:",
-    `connect-src 'self' ${UMAMI_ORIGIN} ${FORUM_CONNECT_ORIGIN}`,
+    "connect-src 'self' https://umami.iflink.tech",
     "frame-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

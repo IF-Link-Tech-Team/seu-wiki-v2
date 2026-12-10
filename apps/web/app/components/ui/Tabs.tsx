@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
-import { IconChevronLeft, IconChevronRight } from "../icons";
 import { IntentLink } from "./IntentLink";
 import { useEntrance } from "../../lib/hydration";
 
@@ -62,7 +61,7 @@ const SIZES = {
  * options evenly across the available width.
  */
 export function PillTabs({
-  items, active, onSelect, layoutId, size = "md", label, fill = false, revealActive = false, scrollAffordance = false, className = "",
+  items, active, onSelect, layoutId, size = "md", label, fill = false, revealActive = false, className = "",
 }: {
   items: TabItem[];
   active: string;
@@ -73,22 +72,9 @@ export function PillTabs({
   label?: string;
   fill?: boolean;
   revealActive?: boolean;
-  /** Show smooth edge fade masks and clickable scroll chevrons when tabs overflow horizontally. */
-  scrollAffordance?: boolean;
   className?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScroll, setCanScroll] = useState({ left: false, right: false });
-
-  const syncScrollState = useCallback(() => {
-    if (!scrollAffordance) return;
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    const left = scroller.scrollLeft > 2;
-    const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
-    setCanScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
-  }, [scrollAffordance]);
-
   useLayoutEffect(() => {
     if (!revealActive) return;
     const reveal = () => {
@@ -97,126 +83,48 @@ export function PillTabs({
       if (!scroller || !current || !scroller.clientWidth) return;
       const { left, right } = current.getBoundingClientRect();
       const bounds = scroller.getBoundingClientRect();
-      const pad = scrollAffordance ? 36 : 3;
-      if (left < bounds.left + pad) scroller.scrollLeft += left - bounds.left - pad;
-      else if (right > bounds.right - pad) scroller.scrollLeft += right - bounds.right + pad;
-      syncScrollState();
+      if (left < bounds.left) scroller.scrollLeft += left - bounds.left - 3;
+      else if (right > bounds.right) scroller.scrollLeft += right - bounds.right + 3;
     };
     reveal();
     window.addEventListener("resize", reveal);
     return () => window.removeEventListener("resize", reveal);
-  }, [active, revealActive, scrollAffordance, syncScrollState]);
-
-  useEffect(() => {
-    if (!scrollAffordance) return;
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    syncScrollState();
-    const raf = requestAnimationFrame(syncScrollState);
-    scroller.addEventListener("scroll", syncScrollState, { passive: true });
-    window.addEventListener("resize", syncScrollState);
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncScrollState) : null;
-    ro?.observe(scroller);
-    const track = scroller.firstElementChild;
-    if (track && ro) ro.observe(track);
-    return () => {
-      cancelAnimationFrame(raf);
-      scroller.removeEventListener("scroll", syncScrollState);
-      window.removeEventListener("resize", syncScrollState);
-      ro?.disconnect();
-    };
-  }, [scrollAffordance, syncScrollState, items.length, active]);
-
-  const scrollByDir = (dir: -1 | 1) => {
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    const delta = Math.max(160, Math.round(scroller.clientWidth * 0.55));
-    scroller.scrollBy({ left: dir * delta, behavior: "smooth" });
-  };
-
+  }, [active, revealActive]);
   const links = items.some((t) => t.to);
   const Track = links ? "nav" : "div";
-  const trackNode = (
-    <Track
-      data-pill-track=""
-      aria-label={label}
-      role={links ? undefined : "tablist"}
-      className={`${fill ? "grid w-full" : "inline-flex w-max"} gap-0.5 rounded-full bg-bg-sunk p-[3px] ring-1 ring-inset ring-line-soft ${
-        scrollAffordance ? "dark:bg-bg-muted" : "dark:bg-bg-muted/60"
-      }`}
-      style={fill ? { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` } : undefined}
-    >
-      {items.map((t) => {
-        const on = t.key === active;
-        const inner = (
-          <>
-            {on && <Thumb id={layoutId} />}
-            <span className="relative inline-flex items-center gap-1">
-              {t.label}
-              {t.count !== undefined && t.count !== null && <span className={`num text-[0.86em] font-normal ${on ? "text-[var(--nav-active-ink)]/80" : "text-ink-4"}`}>{t.count}</span>}
-            </span>
-          </>
-        );
-        const cls = `relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-semibold outline-offset-1 transition-colors duration-150 active:scale-[0.98] ${SIZES[size]} ${on ? "text-[var(--nav-active-ink)]" : "text-ink-3 hover:text-ink"}`;
-        const TabLink = t.prefetch === "intent" ? IntentLink : Link;
-        return t.to ? (
-          <TabLink key={t.key} to={t.to} replace={t.replace} preventScrollReset aria-current={on ? "page" : undefined} className={cls}>
-            {inner}
-          </TabLink>
-        ) : (
-          <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onSelect?.(t.key)} className={cls}>
-            {inner}
-          </button>
-        );
-      })}
-    </Track>
-  );
-
-  if (!scrollAffordance) {
-    return (
-      <div ref={scrollRef} className={`scrollbar-none max-w-full overflow-x-auto ${fill ? "w-full" : ""} ${className}`}>
-        {trackNode}
-      </div>
-    );
-  }
-
   return (
-    <div className={`relative max-w-full overflow-hidden rounded-full ${fill ? "w-full" : ""} ${className}`}>
-      <div ref={scrollRef} className="scrollbar-none max-w-full overflow-x-auto">
-        {trackNode}
-      </div>
-      {canScroll.left && (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-bg-sunk via-bg-sunk/90 to-transparent dark:from-bg-muted dark:via-bg-muted/90"
-          />
-          <button
-            type="button"
-            onClick={() => scrollByDir(-1)}
-            aria-label="向左查看更多分类"
-            className="absolute left-1 top-1/2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink-2 shadow-[var(--shadow-thumb)] transition-colors duration-150 hover:bg-surface-hover hover:text-ink"
-          >
-            <IconChevronLeft size={14} />
-          </button>
-        </>
-      )}
-      {canScroll.right && (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-bg-sunk via-bg-sunk/90 to-transparent dark:from-bg-muted dark:via-bg-muted/90"
-          />
-          <button
-            type="button"
-            onClick={() => scrollByDir(1)}
-            aria-label="向右查看更多分类"
-            className="absolute right-1 top-1/2 z-20 grid size-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink-2 shadow-[var(--shadow-thumb)] transition-colors duration-150 hover:bg-surface-hover hover:text-ink"
-          >
-            <IconChevronRight size={14} />
-          </button>
-        </>
-      )}
+    <div ref={scrollRef} className={`scrollbar-none max-w-full overflow-x-auto ${fill ? "w-full" : ""} ${className}`}>
+      <Track
+        data-pill-track=""
+        aria-label={label}
+        role={links ? undefined : "tablist"}
+        className={`${fill ? "grid w-full" : "inline-flex w-max"} gap-0.5 rounded-full bg-bg-sunk p-[3px] ring-1 ring-inset ring-line-soft dark:bg-bg-muted/60`}
+        style={fill ? { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` } : undefined}
+      >
+        {items.map((t) => {
+          const on = t.key === active;
+          const inner = (
+            <>
+              {on && <Thumb id={layoutId} />}
+              <span className="relative inline-flex items-center gap-1">
+                {t.label}
+                {t.count !== undefined && t.count !== null && <span className={`num text-[0.86em] font-normal ${on ? "text-[var(--nav-active-ink)]/80" : "text-ink-4"}`}>{t.count}</span>}
+              </span>
+            </>
+          );
+          const cls = `relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-semibold outline-offset-1 transition-colors duration-150 active:scale-[0.98] ${SIZES[size]} ${on ? "text-[var(--nav-active-ink)]" : "text-ink-3 hover:text-ink"}`;
+          const TabLink = t.prefetch === "intent" ? IntentLink : Link;
+          return t.to ? (
+            <TabLink key={t.key} to={t.to} replace={t.replace} preventScrollReset aria-current={on ? "page" : undefined} className={cls}>
+              {inner}
+            </TabLink>
+          ) : (
+            <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onSelect?.(t.key)} className={cls}>
+              {inner}
+            </button>
+          );
+        })}
+      </Track>
     </div>
   );
 }
