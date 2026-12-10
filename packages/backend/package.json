@@ -21,7 +21,7 @@
     "pg-boss": "12.38.1",
     "postgres": "4.1.1",
     "sanitize-html": "2.18.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "turndown": "7.2.4",
     "undici": "8.12.4",
     "zod": "4.6.6"
