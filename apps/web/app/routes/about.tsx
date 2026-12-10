@@ -5,6 +5,7 @@ import { apiGet } from "../lib/api.server";
 import { shortSourceName } from "../lib/format";
 import { ABOUT, SITE } from "@aihot/industry/site";
 import { organizationLd, pageMeta } from "../lib/seo";
+import { Kicker } from "../components/ui/Kicker";
 import { buttonClass } from "../components/ui/Controls";
 import { IconArrowRight } from "../components/icons";
 import { SignalRiver, type RiverSource } from "../features/about/SignalRiver";
@@ -143,7 +144,8 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
   return (
     <section aria-labelledby="maker" className="mt-20 grid grid-cols-1 gap-10 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
       <div>
-        <h2 id="maker" className="flex items-center gap-3.5 text-[26px] font-black leading-[1.3] tracking-[-0.025em] text-ink lg:gap-4 lg:text-[34px]">
+        <Kicker>做这个站的人</Kicker>
+        <h2 id="maker" className="mt-4 flex items-center gap-3.5 text-[26px] font-black leading-[1.3] tracking-[-0.025em] text-ink lg:gap-4 lg:text-[34px]">
           {contact.makerAvatar && <MakerFace src={contact.makerAvatar} />}
           <span>
             嗨，我是 <span className="whitespace-nowrap text-accent">{maker.name}</span>
@@ -210,12 +212,13 @@ export default function AboutPage() {
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-14 pt-6 lg:pt-3">
       <header className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <h1 className="text-[34px] font-black leading-[1.18] tracking-[-0.03em] text-ink [text-wrap:balance] md:text-[46px] lg:text-[56px]">
+          <Kicker>{ABOUT.kicker}</Kicker>
+          <h1 className="mt-5 text-[34px] font-black leading-[1.18] tracking-[-0.03em] text-ink [text-wrap:balance] md:text-[46px] lg:text-[56px]">
             {ABOUT.headline[0]}
             <br />
             <span className="text-accent">{ABOUT.headline[1]}</span>
           </h1>
-          <p className="mt-5 max-w-[65ch] text-[16px] leading-[1.85] text-ink-3 lg:text-[17px]">
+          <p className="mt-5 max-w-[36em] text-[16px] leading-[1.85] text-ink-3 lg:text-[17px]">
             {ABOUT.lead.split("{sources}").map((part, i) => (
               <span key={i}>
                 {i > 0 && (stats ? <span className="num font-semibold text-ink">{stats.sources}</span> : "上百")}
@@ -226,7 +229,7 @@ export default function AboutPage() {
         </div>
         <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:flex-wrap lg:pb-2">
           <Link to="/" prefetch="intent" className={buttonClass("primary", "lg")}>
-            浏览精选 <IconArrowRight size={15} />
+            看今天的精选 <IconArrowRight size={15} />
           </Link>
         </div>
       </header>

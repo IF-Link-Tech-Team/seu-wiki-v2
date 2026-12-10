@@ -84,29 +84,20 @@ export function LoadMoreHot({ forumBase, initialOffset }: { forumBase: string; i
     }
   };
   return (
-    <div className="mt-3">
+    <div className="mt-2.5">
       <ForumPostList posts={extra} forumBase={forumBase} />
-      <div className="mt-4 flex flex-col items-center gap-3 text-center">
-        {failed && (
-          <p role="alert" className="max-w-[65ch] text-[13px] leading-relaxed text-hot">
-            更多帖子加载失败：论坛接口暂时无响应或网络中断，请点击重试加载。
-          </p>
-        )}
+      <div className="mt-4 text-center">
         {offset !== null ? (
           <button
             type="button"
             onClick={load}
             disabled={loading}
-            className={`inline-flex min-h-11 w-full items-center justify-center rounded-full border px-4 text-[15px] font-medium transition-[transform,opacity] duration-150 active:scale-[0.96] disabled:opacity-50 md:min-h-9 md:w-auto md:text-[13.5px] ${
-              failed
-                ? "border-hot/30 bg-hot-soft text-hot hover:opacity-88"
-                : "border-line-strong bg-surface text-ink-2 hover:border-ink-4 hover:text-ink"
-            }`}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] text-ink-2 transition-colors hover:border-ink-4 disabled:opacity-50 md:min-h-0 md:h-9 md:w-auto md:text-[13.5px]"
           >
-            {loading ? "加载中…" : failed ? "重试加载" : "加载更多"}
+            {loading ? "加载中…" : failed ? "加载失败，重试" : "加载更多"}
           </button>
         ) : (
-          extra.length > 0 && <span className="text-[12px] text-ink-4">已显示全部</span>
+          extra.length > 0 && <span className="text-[12px] text-ink-4">到底了</span>
         )}
       </div>
     </div>

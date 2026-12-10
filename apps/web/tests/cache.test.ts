@@ -25,17 +25,17 @@ test("authenticated subscription renders setup privately", async () => {
   assert.ok(html.includes("首次使用设置"));
   assert.ok(!html.includes("<iframe"));
   assert.ok(html.includes("个性化订阅"));
-  assert.ok(html.includes("浏览精选"));
-  assert.ok(!html.includes("返回订阅"));
-  assert.ok(!html.includes("登录后定制订阅"));
+  assert.ok(html.includes("暂不设置，先逛精选"));
+  assert.ok(!html.includes("取消修改"));
+  assert.ok(!html.includes("请先登录并定制订阅"));
 });
 
 test("profile database failure is not rendered as first use", async () => {
   const res=await fetch(`${origin}/subscription`,{headers:{cookie:"seuwiki_member=db-down"}});
   assert.equal(res.status,200);
   const html=await res.text();
-  assert.ok(html.includes("订阅设置加载失败"));
-  assert.doesNotMatch(html, /<iframe|登录后定制订阅/);
+  assert.ok(html.includes("暂时无法载入订阅设置"));
+  assert.doesNotMatch(html, /<iframe|请先登录并定制订阅/);
 });
 
 test("production gates anonymous subscription without collecting a profile", async () => {
@@ -60,7 +60,7 @@ test("production gates anonymous subscription without collecting a profile", asy
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.ok(html.includes("订阅尚未开放"));
-    assert.ok(html.includes("返回精选"));
+    assert.ok(html.includes("小范围试验"));
     assert.doesNotMatch(html, /<iframe|正在准备订阅设置|本地试验/);
   } finally {
     if (production.exitCode === null) {
@@ -78,7 +78,7 @@ test("subscription keeps shared feed topbar and links anonymous visitors to acco
   const html = await subscription.text();
   assert.ok(html.includes("精选"));
   assert.ok(html.includes("教学教务"));
-  assert.ok(html.includes("登录后定制订阅"));
+  assert.ok(html.includes("请先登录并定制订阅"));
   assert.ok(html.includes('href="/account?tab=subscription&amp;from=subscription&amp;redirect=%2Fsubscription"'));
   assert.doesNotMatch(html, /href="[^\"]*(?:channel=firstParty|\/daily|\/weekly|\/monthly)/);
   for (const path of ["/daily", "/daily/archive", "/daily/2026-10-01", "/weekly", "/monthly/2026-10"]) {
@@ -215,7 +215,6 @@ const api = createServer((req, res) => {
     return res.end(JSON.stringify({ filters, cards, nextCursor: null, refreshAt, dayCounts: {}, hot, generatedAt: "2026-09-28T00:00:00Z" }));
   }
   if (url.pathname === "/api/site/hot") return res.end(JSON.stringify({ entries: [] }));
-  if (url.pathname === "/api/site/topics") return res.end(JSON.stringify({ topics: [] }));
   if (url.pathname === "/api/site/sources") return res.end(JSON.stringify({ sources: [] }));
   if (url.pathname === "/api/site/pool") {
     const filters = { channel: url.searchParams.get("channel") ?? "all", category: url.searchParams.get("category"), tag: null, topic: null, sources: null, q: null, tab: "time", type: "feed" };
@@ -491,11 +490,10 @@ test("official nav switches inside 信息广场 with standalone topbar button an
   assert.equal(res.headers.get("Cache-Control"), "public, max-age=300, s-maxage=300, must-revalidate");
   const html = await res.text();
   const { document } = parseHTML(html);
-  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/nav");
+  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
   assert.equal(document.querySelector('nav[aria-label="底部导航"] a[aria-current="page"]')?.getAttribute("href"), "/");
   assert.ok(document.querySelector('header a[href="/nav"][aria-current="page"]'), "官网导航 button shows active state on /nav");
   assert.equal(document.querySelector('nav[aria-label="筛选"] a[aria-current="page"]'), null, "CategoryTabs has no active tab on /nav");
-  assert.equal(document.querySelectorAll("main [data-reveal]").length, 0, "/nav cards render without scroll-reveal opacity trap");
 
   for (const script of document.querySelectorAll("script")) script.remove();
   const visibleText = document.body.textContent ?? "";
@@ -528,41 +526,4 @@ test("official nav switches inside 信息广场 with standalone topbar button an
 test("a visitor cannot name its own address to the api without a trusted proxy in front", async () => {
   const res = await fetch(`${origin}/api/site/echo-client`, { headers: { "X-Forwarded-For": "6.6.6.6", "X-Real-IP": "6.6.6.6" } });
   assert.deepEqual(await res.json(), { forwarded: "127.0.0.1", real: "127.0.0.1" });
-});
-
-test("Astryx Neutral theme unifies /plaza and public routes in default light mode without legacy overrides", async () => {
-  const res = await fetch(`${origin}/plaza`);
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  const { document } = parseHTML(html);
-
-  assert.equal(document.documentElement.getAttribute("data-theme"), "light");
-  assert.ok(document.querySelector('[data-astryx-theme="neutral"]'), "renders Astryx neutral theme wrapper");
-  assert.equal(document.querySelector('meta[name="theme-color"][media*="light"]')?.getAttribute("content"), "#f1f1f1");
-  assert.equal(document.querySelector('meta[name="theme-color"][media*="dark"]')?.getAttribute("content"), "#1b1b1b");
-  assert.equal(document.querySelector('nav[aria-label="主导航"] a[aria-current="page"]')?.getAttribute("href"), "/plaza");
-  assert.ok(html.includes("先查手册，再问人。"));
-  assert.doesNotMatch(html, /#242021|#1a1818|#b1fa63|#fe7733|#b2a1ff|glass-on-forest|editorial-banner/i);
-
-  for (const path of ["/", "/topics", "/more"]) {
-    const pageRes = await fetch(`${origin}${path}`);
-    assert.equal(pageRes.status, 200, path);
-    const pageHtml = await pageRes.text();
-    const pageDoc = parseHTML(pageHtml).document;
-    assert.ok(pageDoc.querySelector('[data-astryx-theme="neutral"]'), `${path} renders neutral theme`);
-    assert.doesNotMatch(pageHtml, /glass-on-forest|editorial-banner/, `${path} has no legacy forest classes`);
-  }
-
-  const anonSession = await fetch(`${origin}/account/session`);
-  assert.equal(anonSession.status, 200);
-  assert.match(anonSession.headers.get("cache-control") ?? "", /private.*no-store/);
-  assert.deepEqual(await anonSession.json(), { authenticated: false, member: null });
-
-  const authedSession = await fetch(`${origin}/account/session`, { headers: { cookie: "seuwiki_member=test-member" } });
-  assert.equal(authedSession.status, 200);
-  assert.match(authedSession.headers.get("cache-control") ?? "", /private.*no-store/);
-  assert.deepEqual(await authedSession.json(), {
-    authenticated: true,
-    member: { name: "测试同学", email: "test@seu.edu.cn" },
-  });
 });

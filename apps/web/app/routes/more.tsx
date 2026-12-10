@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { pageMeta } from "../lib/seo";
 import { ThemeSwitch } from "../components/shell/ThemeSwitch";
-import { IconChevronRight, IconCompass, IconFlame, IconHeart, IconHistory, IconList, IconMessage, IconMoon, IconPlug, IconUsers } from "../components/icons";
+import { IconChevronRight, IconFlame, IconHeart, IconHistory, IconList, IconMessage, IconMoon, IconPlug, IconUsers } from "../components/icons";
 
 /** Shared caches may keep this page for five minutes. */
 export function headers() {
@@ -26,7 +26,6 @@ const GROUPS: Array<{ title: string; rows: Row[] }> = [
   {
     title: "功能",
     rows: [
-      { to: "/plaza", label: "广场导览", icon: <IconCompass size={18} /> },
       { to: "/agent", label: "Agent 接入", icon: <IconPlug size={18} /> },
       { to: "/all", label: "全部动态", icon: <IconList size={18} /> },
       { to: "/hot", label: "热点榜", icon: <IconFlame size={18} /> },

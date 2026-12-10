@@ -24,11 +24,11 @@ const emptyProfile = (): SubscriptionProfile => ({
 });
 
 const secondaryBtn =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 const primaryBtn =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
 const dangerBtn =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
 export function meta() {
   return pageMeta({ title: "我的订阅", path: "/subscription", noindex: true });
@@ -127,11 +127,13 @@ export default function Subscription() {
           <EmptyState
             title="订阅尚未开放"
             action={
-              <Link to="/" className={secondaryBtn}>
+              <Link to="/" className="font-medium text-accent hover:text-accent-ink">
                 返回精选
               </Link>
             }
-          />
+          >
+            个性化订阅仍在小范围试验中，完成产品、隐私和真实登录链路验证后再开放。
+          </EmptyState>
         </div>
       </div>
     );
@@ -143,18 +145,18 @@ export default function Subscription() {
         {topBar}
         <div className="lg:card">
           <EmptyState
-            title="订阅设置加载失败"
+            title="暂时无法载入订阅设置"
             action={
               <button
                 type="button"
                 className={primaryBtn}
                 onClick={() => void revalidator.revalidate()}
               >
-                重试加载
+                刷新重试
               </button>
             }
           >
-            服务端暂时无法读取你的订阅画像，请点击重试加载或稍后刷新页面。
+            服务器暂时无法读取你的画像。请稍后刷新；系统不会把读取失败误当作首次使用。
           </EmptyState>
         </div>
       </div>
@@ -166,30 +168,26 @@ export default function Subscription() {
       <div className="pb-8">
         {topBar}
         <div className="lg:card">
-          {configured ? (
-            <EmptyState
-              title="登录后定制订阅"
-              action={
+          <EmptyState
+            title="请先登录并定制订阅"
+            action={
+              configured ? (
                 <Link
                   to={accountLoginHref({ tab: "subscription", from: "subscription", redirect: "/subscription" })}
                   className={primaryBtn}
                 >
-                  登录订阅
+                  前往登录并定制
                 </Link>
-              }
-            />
-          ) : (
-            <EmptyState
-              title="无法登录定制订阅"
-              action={
-                <Link to="/" className={secondaryBtn}>
-                  返回精选
-                </Link>
-              }
-            >
-              当前环境未启用账号登录服务，暂时无法保存个人偏好，请先返回精选浏览公开动态。
-            </EmptyState>
-          )}
+              ) : (
+                <button type="button" disabled className={secondaryBtn}>
+                  登录暂未启用
+                </button>
+              )
+            }
+          >
+            登录后选择你的学院、培养层次和关注兴趣，即可在信息广场开启专属订阅流。
+            {!configured && <span className="mt-3 block">账号登录尚未启用，请稍后再试。</span>}
+          </EmptyState>
         </div>
       </div>
     );
@@ -284,7 +282,7 @@ function SubscriptionTrial({
         }
       }
     } catch {
-      setStorageNotice("旧画像恢复失败：浏览器本地存储不可读，请直接重新填写并保存偏好。");
+      setStorageNotice("浏览器未能恢复旧画像，你仍可重新填写并保存到当前账号。");
     }
   }, []);
 
@@ -309,9 +307,9 @@ function SubscriptionTrial({
     })
       .then(async (res) => {
         if (res.status === 401) {
-          throw new Error("订阅流加载失败：登录状态已过期，请刷新页面重新登录。");
+          throw new Error("登录状态已过期，请刷新页面重新登录。");
         }
-        if (!res.ok) throw new Error("订阅流加载失败：服务端暂时未能返回匹配内容，请点击重试加载。");
+        if (!res.ok) throw new Error("订阅加载失败，请稍后重试。");
         return res.json() as Promise<SubscriptionResponse>;
       })
       .then((result) => {
@@ -327,7 +325,7 @@ function SubscriptionTrial({
   }, [matchingProfile, editing, page, debouncedQuery, retry]);
 
   async function save(draft: SubscriptionProfile, displayOnly = false) {
-    if (saveLock.current) throw new Error("保存操作冲突：上一条保存请求仍在进行中，请等待完成后重试。");
+    if (saveLock.current) throw new Error("正在保存，请稍候再试。");
     saveLock.current = true;
     setSaving(true);
     setError("");
@@ -345,14 +343,14 @@ function SubscriptionTrial({
         body: JSON.stringify({ profile: draft, revision }),
       });
       if (response.status === 401) {
-        throw new Error("保存偏好失败：登录状态已失效（草稿已暂存），请刷新页面重新登录后保存。");
+        throw new Error("登录已失效（已自动暂存你的设置草稿），请刷新页面重新登录后保存。");
       }
       if (response.status === 409) {
-        throw new Error("保存偏好失败：设置已在其他页面更新导致版本冲突，请刷新后再修改。");
+        throw new Error("设置已在另一页面更新。请刷新页面读取最新版本后再修改。");
       }
       if (!response.ok) {
         const problem = (await response.json().catch(() => null)) as { detail?: string } | null;
-        throw new Error(problem?.detail ?? "保存偏好失败：服务端未能写入变更，请检查网络后重新保存。");
+        throw new Error(problem?.detail ?? "画像未能保存，请重试。");
       }
       const stored = (await response.json()) as { profile: SubscriptionProfile; revision: number };
       setProfile(stored.profile);
@@ -387,7 +385,7 @@ function SubscriptionTrial({
       await save(legacyProfile);
     } catch (e) {
       setStorageNotice(
-        e instanceof Error ? `导入旧偏好失败：${e.message}` : "导入旧偏好失败：数据写入未完成，请重新填写并保存。",
+        e instanceof Error ? `旧画像未能导入：${e.message}` : "旧画像未能导入，请重新填写。",
       );
     }
   }
@@ -403,13 +401,13 @@ function SubscriptionTrial({
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
         body: JSON.stringify({ revision }),
       });
-      if (response.status === 409) throw new Error("清除画像失败：设置已在其他页面更新导致版本冲突，请刷新后再清除。");
-      if (!response.ok) throw new Error("清除画像失败：服务端未能删除配置，请刷新页面后重试清除。");
+      if (response.status === 409) throw new Error("设置已在另一页面更新，请刷新后再清除。");
+      if (!response.ok) throw new Error("画像未能清除，请重试。");
       try {
         localStorage.removeItem(PROFILE_KEY);
         localStorage.removeItem(OLD_PROFILE_KEY);
       } catch {
-        setStorageNotice("本地缓存清除失败：服务端画像已删除但浏览器存储受限，可忽略或手动清理站点数据。");
+        setStorageNotice("服务器画像已清除，但浏览器中的旧画像未能清除。");
       }
       setConfirmReset(false);
       setProfile(null);
@@ -419,7 +417,7 @@ function SubscriptionTrial({
       setData(null);
     } catch (e) {
       setConfirmReset(false);
-      setError(e instanceof Error ? e.message : "清除画像失败：网络请求中断，请检查连接后重试清除。");
+      setError(e instanceof Error ? e.message : "画像未能清除，请重试。");
     } finally {
       setSaving(false);
     }
@@ -446,14 +444,14 @@ function SubscriptionTrial({
           {storageNotice && (
             <p
               role="status"
-              className="max-w-[65ch] rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[13px] text-accent-ink dark:text-accent"
+              className="rounded-tile border border-accent/30 bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink dark:text-accent"
             >
               {storageNotice}
             </p>
           )}
           {!profile && legacyProfile && (
             <div className="card flex flex-wrap items-center justify-between gap-3 p-4 text-[13.5px]">
-              <p className="text-ink-2">检测到本机旧订阅偏好</p>
+              <p className="text-ink-2">发现浏览器中保存的旧订阅偏好，可直接一键导入到当前账号。</p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -461,7 +459,7 @@ function SubscriptionTrial({
                   disabled={saving}
                   onClick={() => void importLegacy()}
                 >
-                  导入偏好
+                  导入旧偏好
                 </button>
                 <button
                   type="button"
@@ -484,14 +482,14 @@ function SubscriptionTrial({
       ) : (
         profile && (
           <>
-            <div className="mb-5 flex flex-wrap items-start gap-3">
+            <div className="mb-5 flex flex-wrap items-start gap-2.5">
               <div className="card min-w-0 flex-1 px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     aria-expanded={preferencesOpen}
                     onClick={() => setPreferencesOpen((v) => !v)}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-[13.5px] font-semibold text-ink"
+                    className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left text-[13.5px] font-semibold text-ink"
                   >
                     <span className="shrink-0">我的订阅偏好</span>
                     <span className="truncate font-normal text-ink-3">
@@ -505,7 +503,7 @@ function SubscriptionTrial({
                     <button
                       type="button"
                       onClick={() => setEditing(true)}
-                      className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-accent/35 bg-accent-softer px-4 text-[12.5px] font-semibold text-accent-ink transition-[transform,opacity] duration-150 hover:bg-accent-soft active:scale-[0.96] dark:text-accent"
+                      className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-accent/35 bg-accent-softer px-3 text-[12px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft dark:text-accent"
                     >
                       修改偏好
                     </button>
@@ -513,9 +511,9 @@ function SubscriptionTrial({
                 </div>
 
                 {preferencesOpen && (
-                  <div className="mt-4 space-y-4 border-t border-line-soft pt-4">
+                  <div className="mt-3.5 space-y-4 border-t border-line-soft pt-3.5">
                     <SubscriptionProfileSummary profile={profile} />
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2.5">
                       <button
                         type="button"
                         className={primaryBtn}
@@ -529,7 +527,7 @@ function SubscriptionTrial({
                         disabled={saving}
                         onClick={() => setConfirmReset(true)}
                       >
-                        清除画像
+                        清除偏好
                       </button>
                     </div>
                   </div>
@@ -545,7 +543,7 @@ function SubscriptionTrial({
                   setRetry((value) => value + 1);
                 }}
               >
-                {loading ? "刷新中…" : "刷新列表"}
+                {loading ? "更新中…" : "刷新"}
               </button>
             </div>
 
@@ -554,7 +552,7 @@ function SubscriptionTrial({
                 role="alert"
                 className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13.5px] text-hot"
               >
-                <span className="max-w-[65ch]">{error}</span>
+                <span>{error}</span>
                 <div className="flex flex-wrap gap-2">
                   {error.includes("过期") || error.includes("失效") ? (
                     <button
@@ -562,7 +560,7 @@ function SubscriptionTrial({
                       className={secondaryBtn}
                       onClick={() => window.location.reload()}
                     >
-                      重新登录
+                      刷新重新登录
                     </button>
                   ) : (
                     <button
@@ -570,7 +568,7 @@ function SubscriptionTrial({
                       className={secondaryBtn}
                       onClick={() => setRetry((value) => value + 1)}
                     >
-                      重试加载
+                      重试
                     </button>
                   )}
                 </div>
@@ -602,7 +600,7 @@ function SubscriptionTrial({
         <ConfirmDialog
           title="确认清除所有订阅偏好？"
           description="清除后将移除你已选择的学院、关注方向、重点分栏与降噪规则，并重新进入首次定制流程。"
-          confirmLabel="清除画像"
+          confirmLabel="确认清除"
           danger
           busy={saving}
           onConfirm={() => void reset()}

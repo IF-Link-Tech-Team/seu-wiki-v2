@@ -73,7 +73,7 @@ export function EmptyState({ title, children, action }: { title: ReactNode; chil
     <div className="flex flex-col items-center px-4 py-14 text-center md:px-6">
       <EmptyPaperArt className="mb-3" />
       <div className="text-[17px] font-bold tracking-[-0.01em] text-ink-2 md:text-[16px]">{title}</div>
-      {children && <p className="mt-2 max-w-[65ch] text-[16px] leading-relaxed text-ink-4 md:text-[13px]">{children}</p>}
+      {children && <p className="mt-1.5 max-w-sm text-[16px] leading-relaxed text-ink-4 md:text-[13px]">{children}</p>}
       {action && <div className="mt-4 w-full md:w-auto">{action}</div>}
     </div>
   );
