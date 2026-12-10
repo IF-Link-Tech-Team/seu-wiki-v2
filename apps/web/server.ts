@@ -24,11 +24,15 @@ const BROWSER_MAX_SECONDS = 300;
 const IS_OFFLINE_SITE =
   process.env.IFLINK_ENV === "offline" ||
   process.env.IFLINK_ENV === "preview" ||
-  Boolean(process.env.SITE_URL?.includes("dev.w33d.xyz"));
-const UMAMI_ORIGIN = IS_OFFLINE_SITE ? "https://umami.dev.w33d.xyz" : "https://umami.iflink.tech";
+  Boolean(process.env.SITE_URL?.includes("dev.w33d.xyz")) ||
+  Boolean(process.env.SITE_URL?.includes("iflink.net"));
+const OFFLINE_BASE_DOMAIN =
+  process.env.OFFLINE_BASE_DOMAIN?.trim().toLowerCase() ||
+  (process.env.SITE_URL?.toLowerCase().includes("dev.w33d.xyz") ? "dev.w33d.xyz" : "iflink.net");
+const UMAMI_ORIGIN = IS_OFFLINE_SITE ? `https://umami.${OFFLINE_BASE_DOMAIN}` : "https://umami.iflink.tech";
 const FORUM_CONNECT_ORIGIN = (
   process.env.FORUM_API_BASE ||
-  (IS_OFFLINE_SITE ? "https://seu-forum.dev.w33d.xyz" : "https://forum.seu.wiki")
+  (IS_OFFLINE_SITE ? `https://seu-forum.${OFFLINE_BASE_DOMAIN}` : "https://forum.seu.wiki")
 ).replace(/\/+$/, "");
 
 const WEB_SECURITY_HEADERS: Record<string, string> = {

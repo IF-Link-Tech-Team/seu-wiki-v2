@@ -242,6 +242,7 @@ export function readThemeCookie(): "light" | "dark" | null {
 
 export function themeCookieDomain(hostname: string): string | null {
   const host = hostname.trim().toLowerCase();
+  if (host === "iflink.net" || host.endsWith(".iflink.net")) return ".iflink.net";
   if (host === "dev.w33d.xyz" || host.endsWith(".dev.w33d.xyz")) return ".dev.w33d.xyz";
   if (host === "iflink.tech" || host.endsWith(".iflink.tech")) return ".iflink.tech";
   if (host === "seu.wiki" || host.endsWith(".seu.wiki")) return ".seu.wiki";

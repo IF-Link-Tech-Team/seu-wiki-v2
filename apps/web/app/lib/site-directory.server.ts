@@ -34,22 +34,45 @@ export const PROD_SITE_URLS: SiteUrls = {
   umami: "https://umami.iflink.tech",
 };
 
-export const OFFLINE_SITE_URLS: SiteUrls = {
-  website: "https://dev.w33d.xyz",
-  forum: "https://forum.dev.w33d.xyz",
-  accounts: "https://accounts.dev.w33d.xyz",
-  token: "https://token.dev.w33d.xyz",
-  lobby: "https://lobby.dev.w33d.xyz",
-  api: "https://api.dev.w33d.xyz",
-  auth: "https://auth.dev.w33d.xyz",
-  logtoAdmin: "https://logto-admin.dev.w33d.xyz",
-  seu: "https://seu.dev.w33d.xyz",
-  seuForum: "https://seu-forum.dev.w33d.xyz",
-  seuWiki: "https://seuwiki.dev.w33d.xyz",
-  futuremap: "https://futuremap.dev.w33d.xyz",
-  plane: "https://plane.dev.w33d.xyz",
-  umami: "https://umami.dev.w33d.xyz",
-};
+export const DEFAULT_OFFLINE_BASE_DOMAIN = "iflink.net";
+
+export function buildOfflineSiteUrls(baseDomain: string = DEFAULT_OFFLINE_BASE_DOMAIN): SiteUrls {
+  const domain = baseDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, "") || DEFAULT_OFFLINE_BASE_DOMAIN;
+  return {
+    website: `https://${domain}`,
+    forum: `https://forum.${domain}`,
+    accounts: `https://accounts.${domain}`,
+    token: `https://token.${domain}`,
+    lobby: `https://lobby.${domain}`,
+    api: `https://api.${domain}`,
+    auth: `https://auth.${domain}`,
+    logtoAdmin: `https://logto-admin.${domain}`,
+    seu: `https://seu.${domain}`,
+    seuForum: `https://seu-forum.${domain}`,
+    seuWiki: `https://seuwiki.${domain}`,
+    futuremap: `https://futuremap.${domain}`,
+    plane: `https://plane.${domain}`,
+    umami: `https://umami.${domain}`,
+  };
+}
+
+export const OFFLINE_SITE_URLS: SiteUrls = buildOfflineSiteUrls();
+
+const OFFLINE_ENV_KEYS = ["SITE_URL", "SITE_DOMAIN", "LOGTO_BASE_URL", "ACCOUNTS_URL"] as const;
+
+export function resolveOfflineBaseDomain(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const explicit = env.OFFLINE_BASE_DOMAIN?.trim().toLowerCase();
+  if (explicit) return explicit;
+  for (const key of OFFLINE_ENV_KEYS) {
+    const val = env[key]?.toLowerCase();
+    if (!val) continue;
+    if (val.includes("dev.w33d.xyz")) return "dev.w33d.xyz";
+    if (val.includes("iflink.net")) return "iflink.net";
+  }
+  return DEFAULT_OFFLINE_BASE_DOMAIN;
+}
 
 export function resolveSiteEnv(
   env: Record<string, string | undefined> = process.env,
@@ -57,14 +80,18 @@ export function resolveSiteEnv(
   const explicit = env.IFLINK_ENV?.trim().toLowerCase();
   if (explicit === "offline" || explicit === "preview") return "offline";
   if (explicit === "production" || explicit === "prod") return "production";
-  for (const key of ["SITE_URL", "SITE_DOMAIN", "LOGTO_BASE_URL", "ACCOUNTS_URL"]) {
-    if (env[key]?.includes("dev.w33d.xyz")) return "offline";
+  for (const key of OFFLINE_ENV_KEYS) {
+    const val = env[key]?.toLowerCase();
+    if (val?.includes("dev.w33d.xyz") || val?.includes("iflink.net")) return "offline";
   }
   return "production";
 }
 
-export function getFallbackSiteUrls(env: SiteEnv = resolveSiteEnv()): SiteUrls {
-  return env === "offline" ? { ...OFFLINE_SITE_URLS } : { ...PROD_SITE_URLS };
+export function getFallbackSiteUrls(
+  env: SiteEnv = resolveSiteEnv(),
+  envVars: Record<string, string | undefined> = process.env,
+): SiteUrls {
+  return env === "offline" ? buildOfflineSiteUrls(resolveOfflineBaseDomain(envVars)) : { ...PROD_SITE_URLS };
 }
 
 const CACHE_TTL_MS = 60_000;
