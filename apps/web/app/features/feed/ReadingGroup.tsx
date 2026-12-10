@@ -141,8 +141,23 @@ function Panel({ open, children }: { open: boolean; children: ReactNode }) {
 
 function LoadState({ loading, error, next, onMore, onRetry, empty }: { loading: boolean; error: boolean; next: string | null; onMore: () => void; onRetry: () => void; empty: boolean }) {
   if (loading && empty) return <div className="space-y-2 py-1">{[0, 1].map((i) => <div key={i} className="skeleton h-4" />)}</div>;
-  if (error) return <button type="button" onClick={onRetry} className="py-1 text-[12.5px] text-hot">暂时无法加载，点此重试</button>;
-  if (next && !loading) return <button type="button" onClick={onMore} className="py-1 text-[12.5px] text-accent hover:underline">加载更多</button>;
+  if (error) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-2 py-1 text-[12.5px] text-hot">
+        <span className="max-w-[65ch]">相关报道加载失败：网络异常或接口无响应，请重试。</span>
+        <button type="button" onClick={onRetry} className="inline-flex min-h-9 items-center rounded-full border border-hot/30 bg-hot-soft px-3 text-[12px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96]">
+          重试加载
+        </button>
+      </div>
+    );
+  }
+  if (next && !loading) {
+    return (
+      <button type="button" onClick={onMore} className="inline-flex min-h-9 items-center rounded-full px-2 text-[12.5px] font-medium text-accent transition-[transform,opacity] duration-150 hover:opacity-80 active:scale-[0.96]">
+        加载更多
+      </button>
+    );
+  }
   return null;
 }
 

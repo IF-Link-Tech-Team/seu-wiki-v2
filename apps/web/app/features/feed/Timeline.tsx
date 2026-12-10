@@ -2,12 +2,13 @@
 // day bars on phones. Keeps its place across back navigation and loads further pages. There is no
 // "new items" prompt: readers refresh for the latest head (feedback #1199).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigation } from "react-router";
+import { Link, useLocation, useNavigation } from "react-router";
 import { Collapse } from "../../components/ui/Presence";
 import type { TimelineCard, TimelineFilters, TimelineResponse } from "@aihot/contracts/site";
 import { FeedItem } from "./FeedItem";
 import { IconChevronDown } from "../../components/icons";
 import { RingMark } from "../../components/Logo";
+import { buttonClass } from "../../components/ui/Controls";
 import { EmptyState } from "../../components/ui/Page";
 import { beijingDate, beijingWeekday } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
@@ -66,7 +67,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle }: { day: str
             onClick={onToggle}
             aria-expanded={!collapsed}
             aria-label={collapsed ? `展开${date}` : `收起${date}`}
-            className="grid size-6 place-items-center justify-self-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink"
+            className="grid size-8 place-items-center justify-self-center rounded-full text-ink-4 hover:bg-bg-sunk hover:text-ink"
           >
             <IconChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? "-rotate-90" : ""}`} />
           </button>
@@ -101,7 +102,7 @@ export function TimelineSlot({ children, fresh = false, delay = 0, dataKey }: { 
     >
       <span aria-hidden="true" className="relative hidden lg:block">
         <span className="absolute -bottom-[41px] left-[10.5px] top-[29px] w-[1.5px] bg-accent/20 group-last/slot:hidden" />
-        <span className="absolute left-[7px] top-[25px] size-[8px] rounded-full bg-[#68ae92] shadow-[0_0_0_4px_var(--bg)] transition-transform duration-300 group-hover/slot:scale-[1.2] dark:bg-accent/80" />
+        <span className="absolute left-[7px] top-[25px] size-[8px] rounded-full bg-accent/80 shadow-[0_0_0_4px_var(--bg)] transition-transform duration-200 group-hover/slot:scale-[1.2]" />
       </span>
       {children}
     </li>
@@ -272,7 +273,14 @@ export function Timeline({ initial, filters }: { initial: TimelineResponse; filt
     <div className="relative">
       {days.length === 0 && (
         <div className="lg:card">
-          <EmptyState title="这个筛选下还没有精选内容">换个类别看看，或者去全部动态里找找。</EmptyState>
+          <EmptyState
+            title="暂无精选动态"
+            action={
+              <Link to="/all" className={buttonClass("secondary")}>
+                查看全部
+              </Link>
+            }
+          />
         </div>
       )}
 
@@ -314,12 +322,25 @@ export function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { lo
           <RingMark className="size-4 text-accent" spinning /> 正在加载
         </span>
       ) : error ? (
-        <button type="button" onClick={onMore} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 px-4 text-[15px] text-hot hover:bg-hot-soft md:min-h-0 md:h-9 md:w-auto md:text-[13px]">
-          加载失败，点此重试
-        </button>
+        <div role="alert" className="flex flex-col items-center gap-3 text-center">
+          <p className="max-w-[65ch] text-[15px] leading-relaxed text-hot md:text-[13px]">
+            后续动态加载失败：网络连接异常或服务端暂时无响应，请点击重试加载。
+          </p>
+          <button
+            type="button"
+            onClick={onMore}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] md:min-h-9 md:w-auto md:text-[13px]"
+          >
+            重试加载
+          </button>
+        </div>
       ) : hasMore ? (
         manual && (
-          <button type="button" onClick={onMore} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-0 md:h-9 md:w-auto md:text-[13px]">
+          <button
+            type="button"
+            onClick={onMore}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] md:min-h-9 md:w-auto md:text-[13px]"
+          >
             加载更多
           </button>
         )

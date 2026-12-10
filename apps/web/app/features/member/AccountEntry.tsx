@@ -14,10 +14,15 @@ export function useMemberState(enabled: boolean): MemberState {
   const [state, setState] = useState<MemberState>({ kind: "loading" });
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/member/me", { cache: "no-store", credentials: "same-origin" });
-      if (res.status === 401) return setState({ kind: "anonymous" });
+      const res = await fetch("/account/session", { cache: "no-store", credentials: "same-origin" });
       if (!res.ok) return setState({ kind: "unavailable" });
-      const data = (await res.json()) as { member: { name: string | null; email: string | null } };
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        unavailable?: boolean;
+        member?: { name: string | null; email: string | null } | null;
+      };
+      if (data.unavailable) return setState({ kind: "unavailable" });
+      if (!data.authenticated || !data.member) return setState({ kind: "anonymous" });
       setState({ kind: "member", name: data.member.name ?? data.member.email ?? "已登录" });
     } catch {
       setState({ kind: "unavailable" });
@@ -37,7 +42,7 @@ export function useMemberState(enabled: boolean): MemberState {
   return enabled ? state : { kind: "anonymous" };
 }
 
-export function AccountEntry({ enabled, onForest = false, compact = false }: { enabled: boolean; onForest?: boolean; compact?: boolean }) {
+export function AccountEntry({ enabled, compact = false }: { enabled: boolean; compact?: boolean }) {
   const state = useMemberState(enabled);
   const { pathname } = useLocation();
   const isActive = pathname === "/account" || pathname.startsWith("/account/");
@@ -46,25 +51,21 @@ export function AccountEntry({ enabled, onForest = false, compact = false }: { e
   const base = compact
     ? "flex h-8 items-center gap-1.5 rounded-control px-2 text-[12.5px] font-medium transition-colors"
     : "flex h-10 items-center gap-2.5 rounded-tile px-2.5 text-[13.5px] font-medium transition-colors";
-  const tone = onForest
-    ? isActive
-      ? "glass-on-forest font-semibold text-[var(--forest-glass-ink)]"
-      : "text-[var(--forest-ink)] hover:bg-[var(--forest-glass-bg)]"
-    : isActive
-      ? "bg-accent/10 font-semibold text-ink dark:bg-accent-soft"
-      : "text-ink-3 hover:bg-bg-sunk hover:text-ink";
+  const tone = isActive
+    ? "bg-bg-sunk font-semibold text-ink ring-1 ring-inset ring-line"
+    : "text-ink-3 hover:bg-bg-sunk hover:text-ink";
 
   const label = state.kind === "member" ? state.name : "账户管理";
   const badge = state.kind === "member" ? null : enabled && state.kind === "anonymous" ? "登录" : null;
 
   return (
     <Link to="/account" prefetch="intent" aria-current={isActive ? "page" : undefined} className={`${base} ${tone}`}>
-      <span className={`${iconBox} ${isActive || state.kind === "member" ? "text-accent" : ""}`}>
+      <span className={`${iconBox} ${isActive || state.kind === "member" ? "text-ink" : "text-ink-4"}`}>
         <IconUsers size={iconSize} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {badge && (
-        <span className={`shrink-0 text-[11px] font-semibold ${onForest ? "text-[var(--forest-ink)] opacity-85" : "text-accent"}`}>
+        <span className="shrink-0 text-[11px] font-semibold text-ink-3">
           {badge}
         </span>
       )}

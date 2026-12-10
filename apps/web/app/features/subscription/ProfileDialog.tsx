@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export function ProfileDialog({
   children,
-  title = "设置我的订阅",
-  subtitle = "完成后，为你呈现感兴趣的校园信息",
+  title = "设置订阅偏好",
+  subtitle,
   onCancel,
 }: {
   children: ReactNode;
@@ -41,17 +41,17 @@ export function ProfileDialog({
       style={{ maxHeight: "calc(100dvh - 24px)" }}
     >
       <div className="flex max-h-[calc(100dvh-24px)] flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-5 py-4">
           <div>
             <h2 id={titleId} className="text-[16px] font-semibold text-ink">
               {title}
             </h2>
-            <p className="mt-0.5 text-[12px] text-ink-3">{subtitle}</p>
+            {subtitle && <p className="mt-0.5 text-[12px] text-ink-3">{subtitle}</p>}
           </div>
           {onCancel && (
             <button
               type="button"
-              className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-raised px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink"
+              className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-raised px-4 text-[13px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:text-ink active:scale-[0.96]"
               onClick={onCancel}
             >
               取消修改

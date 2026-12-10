@@ -11,6 +11,8 @@ export const KEYS = {
   feedbackDraft: "aihot-feedback-draft-v1",
 } as const;
 
+export const THEME_COOKIE = "iflink_theme";
+
 export const STARRED_LIMIT = 500;
 export const READ_LIMIT = 5000;
 export const IMPORT_MAX_CHARS = 2_000_000;
@@ -87,8 +89,32 @@ function subscribeKey(key: string) {
 }
 const subscribeStarred = subscribeKey(KEYS.starred);
 const subscribeRead = subscribeKey(KEYS.read);
-const subscribeTheme = subscribeKey(KEYS.theme);
+const subscribeThemeKey = subscribeKey(KEYS.theme);
 const subscribeChangelog = subscribeKey(KEYS.changelogSeen);
+
+let themeSyncSubscribers = 0;
+function onThemeFocus() {
+  syncThemeFromCookie();
+}
+function onThemeVisibility() {
+  if (typeof document !== "undefined" && document.visibilityState === "visible") {
+    syncThemeFromCookie();
+  }
+}
+function subscribeTheme(listener: () => void) {
+  const unsubscribeKey = subscribeThemeKey(listener);
+  if (typeof window !== "undefined" && typeof document !== "undefined" && themeSyncSubscribers++ === 0) {
+    window.addEventListener("focus", onThemeFocus);
+    document.addEventListener("visibilitychange", onThemeVisibility);
+  }
+  return () => {
+    unsubscribeKey();
+    if (typeof window !== "undefined" && typeof document !== "undefined" && --themeSyncSubscribers === 0) {
+      window.removeEventListener("focus", onThemeFocus);
+      document.removeEventListener("visibilitychange", onThemeVisibility);
+    }
+  };
+}
 
 // Snapshot cache so useSyncExternalStore gets stable references between changes.
 const cache = new Map<string, unknown>();
@@ -194,32 +220,95 @@ export function markRead(id: string) {
 }
 
 // --- theme ---
-export type ThemePreference = "light" | "dark" | null;
+export type ThemePreference = "light" | "dark" | "system" | null;
 
-export function getThemePreference(): ThemePreference {
+function readLocalTheme(): ThemePreference {
   const v = readRaw(KEYS.theme);
-  if (v === "light" || v === "dark") return v;
+  if (v === "light" || v === "dark" || v === "system") return v;
   // Tolerate a JSON-quoted value written by other code paths.
-  if (v === '"light"' || v === '"dark"') return JSON.parse(v);
+  if (v === '"light"' || v === '"dark"' || v === '"system"') return JSON.parse(v);
   return null;
 }
 
-export function setThemePreference(pref: ThemePreference) {
-  writeRaw(KEYS.theme, pref);
-  invalidate(KEYS.theme);
+export function readThemeCookie(): "light" | "dark" | null {
+  if (typeof document === "undefined") return null;
+  try {
+    const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${THEME_COOKIE}=(dark|light)(?:;|$)`));
+    return m ? (m[1] as "light" | "dark") : null;
+  } catch {
+    return null;
+  }
 }
 
-export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
-  if (pref) return pref;
+export function themeCookieDomain(hostname: string): string | null {
+  const host = hostname.trim().toLowerCase();
+  if (host === "dev.w33d.xyz" || host.endsWith(".dev.w33d.xyz")) return ".dev.w33d.xyz";
+  if (host === "iflink.tech" || host.endsWith(".iflink.tech")) return ".iflink.tech";
+  if (host === "seu.wiki" || host.endsWith(".seu.wiki")) return ".seu.wiki";
+  return null;
+}
+
+export function writeThemeCookie(mode: "light" | "dark") {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
   try {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const domain = themeCookieDomain(window.location.hostname);
+    const domainAttr = domain ? `; Domain=${domain}` : "";
+    document.cookie = `${THEME_COOKIE}=${mode}; Path=/; Max-Age=31536000; SameSite=Lax${domainAttr}`;
+  } catch {
+    // Ignore cookie storage failures.
+  }
+}
+
+export function applyDocumentTheme(mode: "light" | "dark") {
+  if (typeof document === "undefined") return;
+  document.documentElement.setAttribute("data-theme", mode);
+  document.documentElement.style.colorScheme = mode;
+}
+
+function systemThemeMode(): "light" | "dark" {
+  try {
+    return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
     return "light";
   }
 }
 
-/** Inline script run before paint so the first frame already has the reader's theme. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('${KEYS.theme}');if(t==='"light"'||t==='"dark"')t=JSON.parse(t);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
+export function getThemePreference(): ThemePreference {
+  const cookieTheme = readThemeCookie();
+  const localTheme = readLocalTheme();
+  if (cookieTheme) {
+    if (localTheme === "system" && systemThemeMode() === cookieTheme) return "system";
+    return cookieTheme;
+  }
+  return localTheme;
+}
+
+export function setThemePreference(pref: ThemePreference) {
+  writeRaw(KEYS.theme, pref);
+  writeThemeCookie(resolvedTheme(pref));
+  invalidate(KEYS.theme);
+}
+
+export function syncThemeFromCookie() {
+  const cookieTheme = readThemeCookie();
+  if (cookieTheme) {
+    const localTheme = readLocalTheme();
+    if (localTheme !== cookieTheme && !(localTheme === "system" && systemThemeMode() === cookieTheme)) {
+      writeRaw(KEYS.theme, cookieTheme);
+    }
+  }
+  applyDocumentTheme(resolvedTheme());
+  invalidate(KEYS.theme);
+}
+
+export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
+  if (pref === "light" || pref === "dark") return pref;
+  if (pref === "system") return systemThemeMode();
+  return "light";
+}
+
+/** Inline script run before paint so the first frame already has the reader's theme (cookie first, then localStorage, default light). */
+export const THEME_BOOT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)${THEME_COOKIE}=(dark|light)(?:;|$)/);var t=m?m[1]:localStorage.getItem('${KEYS.theme}');if(t==='"light"'||t==='"dark"'||t==='"system"')t=JSON.parse(t);if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t}catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light'}})();`;
 
 // --- changelog red dot ---
 export function getChangelogSeen(): string | null {
@@ -242,7 +331,7 @@ export interface ExportBundle {
 
 export function exportBundle(): ExportBundle {
   const pref = getThemePreference();
-  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref ?? "auto" };
+  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref === "system" ? "auto" : pref };
 }
 
 export interface ImportReport {
@@ -308,6 +397,7 @@ export function mergeLocalData(incoming: { starred: unknown[]; read: unknown[]; 
   let themeApplied = false;
   if (!getThemePreference() && (incoming.theme === "light" || incoming.theme === "dark")) {
     themeApplied = writeRaw(KEYS.theme, incoming.theme);
+    if (themeApplied) writeThemeCookie(incoming.theme);
   }
   cache.clear();
   emit();

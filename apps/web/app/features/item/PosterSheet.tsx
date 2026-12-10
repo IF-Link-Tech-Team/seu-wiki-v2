@@ -5,7 +5,8 @@ import { Presence } from "../../components/ui/Presence";
 import { IconClose, IconDownload, IconShare } from "../../components/icons";
 
 export default function PosterSheet({ id, title, open, onClose }: { id: string; title: string; open: boolean; onClose: () => void }) {
-  const src = `/og/posters/${id}.png`;
+  const [attempt, setAttempt] = useState(0);
+  const src = attempt > 0 ? `/og/posters/${id}.png?r=${attempt}` : `/og/posters/${id}.png`;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [canShareFile, setCanShareFile] = useState(false);
@@ -49,36 +50,50 @@ export default function PosterSheet({ id, title, open, onClose }: { id: string; 
           <span className="mb-3 h-1 w-10 rounded-full bg-line-strong md:hidden" aria-hidden="true" />
           <div className="mb-3 flex w-full items-center justify-between">
             <span className="text-[14px] font-semibold text-ink">分享海报</span>
-            <button type="button" onClick={onClose} className="grid size-8 place-items-center rounded-full text-ink-3 transition-colors hover:bg-bg-sunk hover:text-ink" aria-label="关闭">
+            <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-full text-ink-3 transition-[transform,opacity] duration-150 hover:bg-bg-sunk hover:text-ink active:scale-[0.96]" aria-label="关闭">
               <IconClose size={16} />
             </button>
           </div>
           <div className="relative aspect-[3/4] w-full max-w-[min(360px,calc((92dvh-190px)*0.75))] overflow-hidden rounded-card border border-line bg-bg-sunk">
             {!loaded && !failed && <div className="absolute inset-0 animate-pulse bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,0.35)_50%,transparent_70%)] bg-[length:200%_100%]" />}
             {failed ? (
-              <p className="absolute inset-0 grid place-items-center px-6 text-center text-[13px] text-ink-3">海报生成失败，请稍后再试。</p>
+              <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
+                <p className="max-w-[65ch] text-[13px] leading-relaxed text-hot">
+                  海报加载失败：服务端生成超时或网络中断，请点击重试加载。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFailed(false);
+                    setLoaded(false);
+                    setAttempt((n) => n + 1);
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96]"
+                >
+                  重试加载
+                </button>
+              </div>
             ) : (
               <img
                 src={src}
                 alt={`${title} · 分享海报`}
-                className={`size-full object-contain transition-[opacity,transform] duration-[250ms] ${loaded ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
+                className={`size-full object-contain transition-[opacity,transform] duration-200 ${loaded ? "scale-100 opacity-100" : "scale-[0.985] opacity-0"}`}
                 onLoad={() => setLoaded(true)}
                 onError={() => setFailed(true)}
               />
             )}
           </div>
-          <p className="mt-3 text-[12.5px] text-ink-3">长按图片可保存或发送给朋友</p>
-          <div className="mt-3 flex w-full max-w-[360px] flex-col gap-2 md:flex-row">
+          <div className="mt-4 flex w-full max-w-[360px] flex-col gap-2 md:flex-row">
             <a
               href={src}
               download={`aihot-${id}.png`}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-[15px] font-medium text-accent-contrast transition-colors hover:bg-accent-ink md:h-10 md:flex-1 md:text-[13.5px]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent text-[15px] font-medium text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] md:h-10 md:flex-1 md:text-[13.5px]"
             >
               <IconDownload size={15} /> 保存图片
             </a>
             {canShareFile && (
-              <button type="button" onClick={share} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition-colors hover:border-ink-4 md:h-10 md:flex-1 md:text-[13.5px]">
-                <IconShare size={15} /> 分享
+              <button type="button" onClick={share} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition-[transform,opacity] duration-150 hover:border-ink-4 active:scale-[0.96] md:h-10 md:flex-1 md:text-[13.5px]">
+                <IconShare size={15} /> 分享海报
               </button>
             )}
           </div>

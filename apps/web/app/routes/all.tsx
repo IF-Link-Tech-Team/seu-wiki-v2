@@ -8,6 +8,7 @@ import { listPath, pageMeta } from "../lib/seo";
 import { FeedTopBar } from "../features/feed/FeedTopBar";
 import { PillTabs } from "../components/ui/Tabs";
 import { DayList, Pagination } from "../features/feed/DayList";
+import { buttonClass } from "../components/ui/Controls";
 import { EmptyState } from "../components/ui/Page";
 import { RingMark } from "../components/Logo";
 
@@ -176,17 +177,19 @@ export default function AllPage() {
         ) : data.docs.length === 0 ? (
           <div className="mt-2 lg:card">
             <EmptyState
-              title="没有找到相关内容"
+              title={f.q ? `未找到「${f.q}」` : "暂无匹配动态"}
               action={
                 f.q && f.tab === "time" ? (
-                  <Link to={searchTabHref("relevance")} className="text-[13px] font-medium text-accent hover:underline">
-                    试试“全文相关”，连正文一起搜
+                  <Link to={searchTabHref("relevance")} className={buttonClass("secondary")}>
+                    搜索全文
                   </Link>
-                ) : undefined
+                ) : (
+                  <Link to="/all" className={buttonClass("secondary")}>
+                    重置筛选
+                  </Link>
+                )
               }
-            >
-              {f.q ? "换个说法，或者去掉筛选再试。" : "这个筛选下暂时没有内容。"}
-            </EmptyState>
+            />
           </div>
         ) : null}
       </div>
@@ -198,13 +201,15 @@ export default function AllPage() {
 
 export function SearchBusy() {
   return (
-    <div className="mx-auto max-w-sm py-24 text-center">
+    <div className="mx-auto flex max-w-[65ch] flex-col items-center py-24 text-center">
       <RingMark className="mx-auto mb-5 size-10 text-accent" spinning />
-      <h1 className="text-[20px] font-bold text-ink">搜索有点忙</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-ink-3">现在搜索的人比较多，请稍等几秒再试。列表浏览不受影响。</p>
-      <div className="mt-6 flex justify-center gap-2.5">
-        <Link to="/all" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13.5px] font-medium text-accent-contrast hover:bg-accent-ink">浏览全部动态</Link>
-        <Link to="/" className="inline-flex h-9 items-center rounded-full border border-line-strong bg-surface px-4 text-[13.5px] text-ink-2 hover:border-ink-4">回到精选</Link>
+      <h1 className="text-[20px] font-bold text-ink">搜索暂时不可用</h1>
+      <p role="alert" className="mt-2 max-w-[65ch] text-[14px] leading-relaxed text-ink-3">
+        搜索请求未能完成：当前并发查询较多，请等待几秒后重试或先浏览全部动态。
+      </p>
+      <div className="mt-6 flex justify-center gap-3">
+        <Link to="/all" className={buttonClass("primary")}>浏览全部</Link>
+        <Link to="/" className={buttonClass("secondary")}>返回精选</Link>
       </div>
     </div>
   );

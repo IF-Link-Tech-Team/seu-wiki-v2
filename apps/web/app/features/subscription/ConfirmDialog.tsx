@@ -53,16 +53,16 @@ export function ConfirmDialog({
         <h2 id={titleId} className="text-[16px] font-semibold text-ink">
           {title}
         </h2>
-        <p id={descId} className="mt-2 text-[13.5px] leading-relaxed text-ink-3">
+        <p id={descId} className="mt-2 max-w-[65ch] text-[13.5px] leading-relaxed text-ink-3">
           {description}
         </p>
       </div>
-      <div className="flex justify-end gap-2.5 border-t border-line bg-surface-2 px-5 py-3.5">
+      <div className="flex justify-end gap-3 border-t border-line bg-surface-2 px-5 py-4">
         <button
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="inline-flex min-h-10 items-center rounded-full border border-line-strong bg-raised px-4 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink disabled:opacity-40"
+          className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-raised px-4 text-[13px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:text-ink active:scale-[0.96] disabled:opacity-40"
         >
           {cancelLabel}
         </button>
@@ -70,13 +70,13 @@ export function ConfirmDialog({
           type="button"
           disabled={busy}
           onClick={onConfirm}
-          className={`inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
+          className={`inline-flex min-h-11 items-center rounded-full px-4 text-[13px] font-semibold transition-[transform,opacity] duration-150 active:scale-[0.96] disabled:opacity-40 ${
             danger
-              ? "bg-hot text-white hover:opacity-90"
-              : "bg-accent text-accent-contrast hover:bg-accent-ink"
+              ? "bg-hot text-[var(--color-on-error,#ffffff)] hover:opacity-90"
+              : "bg-accent text-accent-contrast hover:opacity-88"
           }`}
         >
-          {busy ? "正在处理…" : confirmLabel}
+          {busy ? "处理中…" : confirmLabel}
         </button>
       </div>
     </dialog>

@@ -153,7 +153,7 @@ export function OptimizedOnboarding({
     try {
       nextProfile = fromOptimizedProfile(draft, initialProfile);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "订阅设置格式有误，请检查后重试。");
+      setError(err instanceof Error ? err.message : "保存偏好失败：表单字段格式有误，请检查必填项后重试保存。");
       return;
     }
 
@@ -172,7 +172,7 @@ export function OptimizedOnboarding({
       await onComplete(nextProfile);
       clearSavedSubscriptionDraft();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "设置未能保存，请稍后重试。");
+      setError(err instanceof Error ? err.message : "保存偏好失败：服务端未能写入配置，草稿已暂存，请检查网络后重试保存。");
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -196,16 +196,16 @@ export function OptimizedOnboarding({
               <button
                 type="button"
                 onClick={onCancel}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-10 md:w-auto md:text-[13px]"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] md:min-h-10 md:w-auto md:text-[13px]"
               >
-                取消修改，返回订阅流
+                返回订阅
               </button>
             ) : (
               <Link
                 to="/"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink md:min-h-10 md:w-auto md:text-[13px]"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] md:min-h-10 md:w-auto md:text-[13px]"
               >
-                暂不设置，先逛精选
+                浏览精选
               </Link>
             )}
           </div>
@@ -227,14 +227,14 @@ export function OptimizedOnboarding({
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13.5px] text-hot"
         >
-          <span>{error}</span>
-          {error.includes("另一页面更新") && (
+          <span className="max-w-[65ch]">{error}</span>
+          {error.includes("其他页面更新") && (
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex min-h-8 items-center rounded-full border border-hot/35 bg-surface px-3 text-[12.5px] font-medium text-hot hover:bg-hot/10"
+              className="inline-flex min-h-11 items-center rounded-full border border-hot/35 bg-surface px-4 text-[12.5px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96]"
             >
-              刷新最新设置
+              刷新设置
             </button>
           )}
         </div>
@@ -434,15 +434,10 @@ export function OptimizedOnboarding({
 
           {/* Module 3: Departments & Noise Reduction (Collapsible) */}
           <details className="card group p-4 md:p-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[15.5px] font-semibold text-ink">
-                  额外盯紧部门与降噪规则（选填）
-                </h2>
-                <p className="mt-0.5 text-[12.5px] text-ink-3">
-                  指定特别关注的校内机构，或屏蔽不想看的内容类型与线下校区。
-                </p>
-              </div>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
+              <h2 className="text-[15.5px] font-semibold text-ink">
+                盯紧部门与降噪规则（选填）
+              </h2>
               <span className="shrink-0 rounded-full border border-line bg-surface-2 px-3 py-1 text-[12px] font-medium text-ink-3 group-open:border-accent/35 group-open:text-accent-ink dark:group-open:text-accent">
                 展开 / 收起
               </span>
@@ -495,12 +490,7 @@ export function OptimizedOnboarding({
 
               {/* Publishers */}
               <div className="space-y-3">
-                <div className="text-[13px] font-semibold text-ink-2">
-                  额外盯紧的学校部门
-                  <span className="ml-2 text-[12px] font-normal text-ink-4">
-                    这些部门发的新通知会直接进入你的订阅流
-                  </span>
-                </div>
+                <div className="text-[13px] font-semibold text-ink-2">额外盯紧的学校部门</div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {PUBLISHER_GROUPS.map((group) => (
                     <div
@@ -583,9 +573,6 @@ export function OptimizedOnboarding({
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 text-[11.5px] text-ink-4">
-                    线上活动或跨校区通知仍会自动保留，不会误屏蔽。
-                  </p>
                 </div>
               </div>
             </div>
@@ -596,12 +583,7 @@ export function OptimizedOnboarding({
         <aside className={compact ? "" : "lg:sticky lg:top-5"}>
           <div className="rounded-sheet border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
             <div className="border-b border-line-soft pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-semibold text-ink">我的订阅清单</h2>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-accent-ink dark:text-accent">
-                  实时预览
-                </span>
-              </div>
+              <h2 className="text-[15px] font-semibold text-ink">我的订阅清单</h2>
               <p className="mt-1 text-[12.5px] text-ink-3">
                 {[
                   draft.userIdentity.degree || "未选层次",
@@ -636,9 +618,8 @@ export function OptimizedOnboarding({
 
             {/* Focus columns linked directly to subscribed groups */}
             <div className="mt-4">
-              <div className="mb-2 flex items-baseline justify-between gap-2">
+              <div className="mb-2">
                 <span className="text-[12.5px] font-semibold text-ink-2">重点置顶分栏（最多 2 个）</span>
-                <span className="text-[11px] text-ink-4">仅从已订阅方向中选</span>
               </div>
               {subscribedGroups.length > 0 ? (
                 <div className="space-y-1.5">
@@ -677,33 +658,28 @@ export function OptimizedOnboarding({
               )}
             </div>
 
-            <div className="mt-5 space-y-2.5 border-t border-line-soft pt-4">
+            <div className="mt-5 space-y-2 border-t border-line-soft pt-4">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleSubmit()}
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[0_6px_16px_-6px_rgba(49,126,100,0.45)] transition-colors hover:bg-accent-ink disabled:opacity-45"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[var(--shadow-card)] transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-45"
               >
-                {submitting
-                  ? "正在保存订阅设置…"
-                  : welcome || !initialProfile
-                    ? "保存并开启我的订阅流"
-                    : "保存订阅偏好"}
+                {submitting ? "保存中…" : "保存偏好"}
               </button>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-ink-4">
-                <span>修改需点击上方按钮保存</span>
-                {onResetRequest && initialProfile && (
+              {onResetRequest && initialProfile && (
+                <div className="flex justify-end">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={onResetRequest}
-                    className="font-medium text-hot hover:underline disabled:opacity-40"
+                    className="inline-flex min-h-11 items-center rounded-full px-3 text-[12.5px] font-medium text-hot transition-[transform,opacity] duration-150 hover:bg-hot-soft active:scale-[0.96] disabled:opacity-40"
                   >
-                    清除偏好
+                    清除画像
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </aside>

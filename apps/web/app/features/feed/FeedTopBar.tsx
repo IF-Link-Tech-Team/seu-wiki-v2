@@ -17,7 +17,7 @@ function TodayLabel() {
   );
 }
 
-/** 信息广场顶栏独立淡墨绿色「官网导航」入口，与左侧分类 tab 条明显区分，点击站内切换视图。 */
+/** 信息广场顶栏独立「官网导航」入口，与左侧分类 tab 条明显区分，点击站内切换视图。 */
 function OfficialNavButton({ active, compact = false }: { active: boolean; compact?: boolean }) {
   return (
     <Link
@@ -25,12 +25,12 @@ function OfficialNavButton({ active, compact = false }: { active: boolean; compa
       prefetch="intent"
       preventScrollReset
       aria-current={active ? "page" : undefined}
-      className={`inline-flex h-[38px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] ${
+      className={`inline-flex h-[38px] shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,box-shadow,opacity,transform] duration-150 active:scale-[0.98] ${
         compact ? "px-3 text-[12.5px]" : "px-3.5 text-[13px]"
       } ${
         active
-          ? "bg-[#2b6552] text-white shadow-[0_0_0_3px_rgba(49,126,100,0.16),0_1px_4px_rgba(49,126,100,0.2)] ring-1 ring-inset ring-white/20 dark:bg-[#286352] dark:text-white dark:shadow-[0_0_0_3px_rgba(52,214,171,0.16)] dark:ring-[#5fe8c8]/45"
-          : "bg-[#3a7a65] text-white shadow-[0_1px_2px_rgba(49,126,100,0.16)] ring-1 ring-inset ring-white/15 hover:bg-[#2f6b57] dark:bg-[#1e4b3e] dark:text-[#dff5ec] dark:ring-[#5fe8c8]/25 dark:hover:bg-[#255b4b]"
+          ? "bg-accent text-accent-contrast shadow-[var(--shadow-thumb)] ring-1 ring-inset ring-accent"
+          : "bg-surface text-ink-2 shadow-[var(--shadow-card)] ring-1 ring-inset ring-line-strong hover:bg-bg-sunk hover:text-ink"
       }`}
     >
       <IconCompass size={compact ? 14 : 15} className="shrink-0" />
@@ -78,7 +78,7 @@ export function FeedTopBar({
       data-sticky-topbar={stuck ? "stuck" : "top"}
       className={`mb-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out lg:sticky lg:top-0 lg:z-30 lg:-mx-8 lg:-mt-6 lg:px-8 ${
         stuck
-          ? "lg:border-b lg:border-line-soft lg:bg-bg/92 lg:shadow-[0_6px_20px_-14px_rgba(24,62,48,0.22)] lg:backdrop-blur-md dark:lg:bg-bg/90"
+          ? "lg:border-b lg:border-line-soft lg:bg-bg/92 lg:shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)] lg:backdrop-blur-md dark:lg:bg-bg/90"
           : "lg:border-b lg:border-transparent"
       }`}
     >

@@ -207,7 +207,7 @@ export function TopicBubblePicker({
                     aria-expanded={isExpanded}
                     aria-label={`${isExpanded ? "收起" : "展开"}${group.label}子气泡`}
                     onClick={() => toggleExpandGroup(node.groupId)}
-                    className={`flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2.5 text-center shadow-[0_6px_16px_-8px_rgba(24,62,48,0.16)] transition-transform hover:scale-[1.03] active:scale-[0.98] ${
+                    className={`flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2.5 text-center shadow-[0_6px_16px_-8px_rgba(0,0,0,0.14)] transition-transform hover:scale-[1.03] active:scale-[0.98] ${
                       isExpanded ? "border-dashed" : ""
                     } ${matched ? "ring-2 ring-[var(--b-solid)] ring-offset-2 ring-offset-surface" : ""}`}
                     style={{
@@ -287,7 +287,7 @@ export function TopicBubblePicker({
                         onChange(toggleParentTopic(value, node.label));
                       }
                     }}
-                    className={`relative flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2 text-center text-[11.5px] font-semibold leading-snug text-balance shadow-[0_5px_14px_-8px_rgba(24,62,48,0.14)] transition-transform hover:scale-[1.03] active:scale-[0.98] md:text-[12px] ${
+                    className={`relative flex size-full flex-col items-center justify-center rounded-full border-[1.5px] px-2 text-center text-[11.5px] font-semibold leading-snug text-balance shadow-[0_5px_14px_-8px_rgba(0,0,0,0.12)] transition-transform hover:scale-[1.03] active:scale-[0.98] md:text-[12px] ${
                       isExpanded ? "border-dashed" : ""
                     } ${matched ? "ring-2 ring-[var(--b-solid)] ring-offset-2 ring-offset-surface" : ""}`}
                     style={{

@@ -1,7 +1,7 @@
 // Site navigation, one place for the desktop sidebar, the mobile tab bar and the mobile "更多" page.
 import type { ReactNode } from "react";
 import {
-  IconApps, IconBolt, IconBook, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
+  IconApps, IconBolt, IconBook, IconCompass, IconGrid, IconHeart, IconHistory, IconMessage, IconPen, IconPlug,
 } from "../icons";
 
 export interface NavItem {
@@ -22,7 +22,7 @@ const MODULES: NavItem[] = [
     label: "信息广场",
     icon: IconBolt,
     end: true,
-    also: ["/subscription", "/welcome", "/all", "/nav", "/for-you", "/hot", "/topics", "/items", "/story", "/search-busy"],
+    also: ["/subscription", "/welcome", "/all", "/for-you", "/hot", "/topics", "/items", "/story", "/search-busy"],
   },
   { to: "/handbook", label: "生存指南", icon: IconBook },
   { to: "/experience-forum", label: "经验论坛", icon: IconPen },
@@ -31,7 +31,11 @@ const MODULES: NavItem[] = [
 export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "内容",
-    items: MODULES,
+    items: [
+      ...MODULES,
+      { to: "/nav", label: "官网导航", icon: IconGrid },
+      { to: "/plaza", label: "广场导览", icon: IconCompass },
+    ],
   },
   {
     title: "更多",
@@ -45,7 +49,12 @@ export const SIDEBAR: Array<{ title: string; items: NavItem[] }> = [
 ];
 
 export const TABBAR: NavItem[] = [
-  ...MODULES,
+  {
+    ...MODULES[0],
+    also: [...(MODULES[0].also ?? []), "/nav", "/plaza"],
+  },
+  MODULES[1],
+  MODULES[2],
   { to: "/more", label: "更多", icon: IconApps, changelog: true },
 ];
 

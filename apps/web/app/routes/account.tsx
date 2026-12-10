@@ -12,15 +12,15 @@ import { OptimizedOnboarding } from "../features/subscription/OptimizedOnboardin
 import { ProfileDialog } from "../features/subscription/ProfileDialog";
 import { SubscriptionProfileSummary } from "../features/subscription/SubscriptionProfileSummary";
 import { apiGet, ApiError } from "../lib/api.server";
-import { FORUM_BASE } from "../lib/forum.server";
+import { getForumPublicBase } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 
 type AccountTab = "subscription" | "starred" | "posts";
 
 const REASON_COPY: Record<string, string> = {
-  subscription: "请先登录 IF.Link 统一账号，登录后即可设置偏好并开启个性化订阅。",
-  "forum-post": "发帖前请先登录 IF.Link 统一账号，登录完成后即可前往经验论坛发帖。",
-  "forum-following": "查看关注流前请先登录 IF.Link 统一账号。",
+  subscription: "请登录 IF.Link 账号以配置订阅偏好。",
+  "forum-post": "请登录 IF.Link 账号后前往经验论坛发帖。",
+  "forum-following": "请登录 IF.Link 账号以查看关注流。",
 };
 
 function parseTab(raw: string | null, from: string | null): AccountTab {
@@ -87,6 +87,8 @@ export async function loader({ request }: { request: Request }) {
     }
   }
 
+  const forumBase = await getForumPublicBase();
+
   return {
     member,
     csrf,
@@ -96,7 +98,7 @@ export async function loader({ request }: { request: Request }) {
     profile,
     revision,
     subscriptionUnavailable,
-    forumBase: FORUM_BASE,
+    forumBase,
     initialTab,
     from,
     redirectTarget,
@@ -155,12 +157,12 @@ export default function AccountPage() {
         body: JSON.stringify({ profile: draft, revision }),
       });
       if (response.status === 401) {
-        throw new Error("登录已失效（已自动暂存你的设置草稿），请刷新页面重新登录后保存。");
+        throw new Error("保存偏好失败：登录状态已失效（草稿已暂存），请刷新页面重新登录后保存。");
       }
-      if (response.status === 409) throw new Error("设置已在另一页面更新，请刷新后再修改。");
+      if (response.status === 409) throw new Error("保存偏好失败：设置已在其他页面更新导致版本冲突，请刷新后再修改。");
       if (!response.ok) {
         const problem = (await response.json().catch(() => null)) as { detail?: string } | null;
-        throw new Error(problem?.detail ?? "订阅偏好未能保存，请重试。");
+        throw new Error(problem?.detail ?? "保存偏好失败：服务端未能写入变更，请检查网络后重试保存。");
       }
       const stored = (await response.json()) as { profile: SubscriptionProfile; revision: number };
       setProfile(stored.profile);
@@ -184,34 +186,33 @@ export default function AccountPage() {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": data.csrf },
         body: JSON.stringify({ revision }),
       });
-      if (response.status === 409) throw new Error("设置已在另一页面更新，请刷新后再清除。");
-      if (!response.ok) throw new Error("订阅偏好未能清除，请重试。");
+      if (response.status === 409) throw new Error("清除画像失败：设置已在其他页面更新导致版本冲突，请刷新后再清除。");
+      if (!response.ok) throw new Error("清除画像失败：服务端未能删除偏好配置，请刷新页面后重试清除。");
       setProfile(null);
       setRevision(0);
       setConfirmReset(false);
-      setSubNotice("已清除订阅偏好。");
+      setSubNotice("已清除订阅画像。");
     } catch (e) {
       setConfirmReset(false);
-      setSubError(e instanceof Error ? e.message : "订阅偏好未能清除，请重试。");
+      setSubError(e instanceof Error ? e.message : "清除画像失败：网络请求中断，请检查连接后重试清除。");
     } finally {
       setSaving(false);
     }
   }
 
   const displayName = data.member?.name || data.member?.email || "已登录用户";
-  const secondaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
-  const primaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
-  const dangerBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  const secondaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-[transform,opacity] duration-150 hover:border-ink-4 hover:text-ink active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
+  const primaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-contrast transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
+  const dangerBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-[transform,opacity] duration-150 hover:opacity-88 active:scale-[0.96] disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
 
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-12">
       <header className="editorial-masthead mb-5 pt-5 lg:pt-1">
         <h1 className="browse-title">账户管理</h1>
-        <p className="mt-1.5 text-[16px] text-ink-3 md:text-[13.5px]">管理 IF.Link 统一账号、订阅偏好、我的收藏与经验论坛动态。</p>
       </header>
 
       {reasonBanner && (
-        <div role="status" className="mb-4 rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[16px] text-accent-ink md:text-[13.5px] dark:text-accent">
+        <div role="status" className="mb-4 max-w-[65ch] rounded-tile border border-accent/30 bg-accent-soft px-4 py-3 text-[16px] text-accent-ink md:text-[13.5px] dark:text-accent">
           {reasonBanner}
         </div>
       )}
@@ -244,23 +245,23 @@ export default function AccountPage() {
                 <IconUsers size={20} />
               </span>
               <div className="min-w-0">
-                <h2 className="text-[16px] font-semibold text-ink">IF.Link 统一账号</h2>
-                <p className="mt-1 text-[16px] leading-relaxed text-ink-3 md:text-[13px]">
+                <h2 className="text-[16px] font-semibold text-ink">IF.Link 账号</h2>
+                <p className="mt-1 max-w-[65ch] text-[16px] leading-relaxed text-ink-3 md:text-[13px]">
                   {!data.configured
-                    ? "当前环境尚未配置 IF.Link 统一账号服务，本机收藏仍可正常查看。"
+                    ? "当前环境未配置账号服务，暂无法登录，请使用本机收藏。"
                     : data.unavailable
-                      ? "暂时无法确认登录状态，请稍后刷新重试。"
-                      : "一个账号通行 seu.wiki 全端与词来等 IF.Link 产品，登录后可解锁个性化订阅和论坛发帖互动。"}
+                      ? "登录状态校验失败，认证服务暂时无响应，请刷新页面重试。"
+                      : "登录后同步管理订阅偏好与论坛发帖。"}
                 </p>
               </div>
             </div>
             {data.configured ? (
               <a href={signInHref} className={primaryBtn}>
-                登录 IF.Link 账号
+                登录账号
               </a>
             ) : (
               <button type="button" disabled className={secondaryBtn}>
-                登录暂未启用
+                暂未开放登录
               </button>
             )}
           </div>
@@ -285,51 +286,55 @@ export default function AccountPage() {
         {activeTab === "subscription" && (
           <div>
             {!data.subscriptionEnabled ? (
-              <EmptyState title="订阅尚未开放" action={<Link to="/" className="font-medium text-accent hover:text-accent-ink">返回信息广场</Link>}>
-                个性化订阅仍在小范围试验中，完成产品、隐私和真实登录链路验证后再开放。
-              </EmptyState>
+              <EmptyState title="订阅尚未开放" action={<Link to="/" className={secondaryBtn}>浏览广场</Link>} />
             ) : !data.member ? (
               <EmptyState
-                title="登录后设置个性化订阅"
+                title="登录后配置订阅"
                 action={
                   data.configured ? (
                     <a href={`/api/logto/sign-in?redirect=${encodeURIComponent(data.redirectTarget === "/account" ? "/subscription" : data.redirectTarget)}`} className={primaryBtn}>
-                      登录 IF.Link 账号
+                      登录订阅
                     </a>
                   ) : (
-                    <span className="text-[13px] text-ink-4">登录暂未启用</span>
+                    <Link to="/" className={secondaryBtn}>
+                      返回精选
+                    </Link>
                   )
                 }
-              >
-                登录后选择你的学院、培养层次和关注主题，即可在信息广场开启专属订阅流。
-              </EmptyState>
+              />
             ) : data.subscriptionUnavailable ? (
-              <EmptyState title="暂时无法载入订阅设置">服务器暂时无法读取你的订阅画像，请稍后刷新重试。</EmptyState>
+              <EmptyState
+                title="订阅设置加载失败"
+                action={
+                  <button type="button" className={primaryBtn} onClick={() => void revalidator.revalidate()}>
+                    重试加载
+                  </button>
+                }
+              >
+                服务端暂时无法读取你的订阅画像，请点击重试加载或稍后刷新页面。
+              </EmptyState>
             ) : (
               <div className="space-y-4">
                 {subNotice && (
-                  <p role="status" className="rounded-tile bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink dark:text-accent">
+                  <p role="status" className="max-w-[65ch] rounded-tile border border-accent/25 bg-accent-soft px-4 py-3 text-[13px] text-accent-ink dark:text-accent">
                     {subNotice}
                   </p>
                 )}
                 {subError && (
-                  <p role="alert" className="rounded-tile bg-hot-soft px-4 py-2.5 text-[13px] text-hot">
+                  <p role="alert" className="max-w-[65ch] rounded-tile border border-hot/25 bg-hot-soft px-4 py-3 text-[13px] text-hot">
                     {subError}
                   </p>
                 )}
 
                 {profile ? (
-                  <div className="card space-y-3 p-4 md:p-5">
+                  <div className="card space-y-4 p-4 md:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h2 className="text-[16px] font-semibold text-ink">当前订阅画像</h2>
-                        <p className="mt-0.5 text-[12.5px] text-ink-3">修改后将同步应用到信息广场的「订阅」信息流。</p>
-                      </div>
+                      <h2 className="text-[16px] font-semibold text-ink">当前订阅画像</h2>
                       <Link
                         to="/subscription"
-                        className="inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent-softer hover:text-accent-ink"
+                        className="inline-flex min-h-11 items-center rounded-full px-3 text-[13px] font-medium text-accent transition-[transform,opacity] duration-150 hover:bg-accent-softer hover:text-accent-ink active:scale-[0.96]"
                       >
-                        前往订阅信息流 →
+                        查看订阅
                       </Link>
                     </div>
                     <div className="border-t border-line-soft pt-3">
@@ -337,30 +342,27 @@ export default function AccountPage() {
                     </div>
                     <div className="flex flex-col gap-2.5 pt-2 md:flex-row md:flex-wrap">
                       <button type="button" className={primaryBtn} onClick={() => setEditingProfile(true)}>
-                        修改订阅偏好
+                        修改偏好
                       </button>
                       <button type="button" className={dangerBtn} disabled={saving} onClick={() => setConfirmReset(true)}>
-                        清除偏好
+                        清除画像
                       </button>
                     </div>
                   </div>
                 ) : (
                   <EmptyState
-                    title="尚未设置订阅偏好"
+                    title="尚未配置订阅偏好"
                     action={
                       <button type="button" className={primaryBtn} onClick={() => setEditingProfile(true)}>
-                        开启个性化订阅
+                        配置偏好
                       </button>
                     }
-                  >
-                    选择你的学院、培养层次和关心的主题，系统会在信息广场为你筛出相关校园资讯。
-                  </EmptyState>
+                  />
                 )}
 
                 {editingProfile && (
                   <ProfileDialog
-                    title={profile ? "修改订阅偏好" : "开启个性化订阅"}
-                    subtitle="选择你的校园身份与关注方向气泡，保存后立即同步到订阅流"
+                    title={profile ? "修改订阅偏好" : "配置订阅偏好"}
                     onCancel={() => setEditingProfile(false)}
                   >
                     <OptimizedOnboarding initialProfile={profile} compact onComplete={saveProfile} />
@@ -371,7 +373,7 @@ export default function AccountPage() {
                   <ConfirmDialog
                     title="确认清除所有订阅偏好？"
                     description="清除后将移除你已选择的学院、关注方向、重点分栏与降噪规则。"
-                    confirmLabel="确认清除"
+                    confirmLabel="清除画像"
                     danger
                     busy={saving}
                     onConfirm={() => void resetProfile()}

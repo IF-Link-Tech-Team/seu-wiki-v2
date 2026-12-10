@@ -11,7 +11,10 @@
   "dependencies": {
     "@aihot/contracts": "*",
     "@aihot/industry": "*",
+    "@astryxdesign/core": "0.7.17",
+    "@astryxdesign/theme-neutral": "0.7.17",
     "@react-router/node": "8.5.3",
+    "@stylexjs/stylex": "^0.19.2",
     "isbot": "5.2.3",
     "motion": "13.4.4",
     "react": "19.3.0",
