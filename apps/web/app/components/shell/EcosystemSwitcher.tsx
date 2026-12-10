@@ -10,33 +10,19 @@ interface EcosystemSite {
   current?: boolean;
 }
 
-function fallbackUrls(): Pick<SiteUrls, "website" | "forum" | "accounts" | "seu" | "seuForum" | "futuremap" | "token" | "lobby"> {
-  const isOffline =
-    typeof window !== "undefined" &&
-    (window.location.hostname === "dev.w33d.xyz" || window.location.hostname.endsWith(".dev.w33d.xyz"));
-  if (isOffline) {
-    return {
-      website: "https://dev.w33d.xyz",
-      forum: "https://forum.dev.w33d.xyz",
-      accounts: "https://accounts.dev.w33d.xyz",
-      seu: "https://seu.dev.w33d.xyz",
-      seuForum: "https://seu-forum.dev.w33d.xyz",
-      futuremap: "https://futuremap.dev.w33d.xyz",
-      token: "https://token.dev.w33d.xyz",
-      lobby: "https://lobby.dev.w33d.xyz",
-    };
-  }
-  return {
-    website: "https://iflink.tech",
-    forum: "https://forum.iflink.tech",
-    accounts: "https://accounts.iflink.tech",
-    seu: "https://seu.wiki",
-    seuForum: "https://forum.seu.wiki",
-    futuremap: "https://futuremap.seu.wiki",
-    token: "https://token.iflink.tech",
-    lobby: "https://lobby.iflink.tech",
-  };
-}
+const FALLBACK_URLS: Pick<
+  SiteUrls,
+  "website" | "forum" | "accounts" | "seu" | "seuForum" | "futuremap" | "token" | "lobby"
+> = {
+  website: "https://iflink.tech",
+  forum: "https://forum.iflink.tech",
+  accounts: "https://accounts.iflink.tech",
+  seu: "https://seu.wiki",
+  seuForum: "https://forum.seu.wiki",
+  futuremap: "https://futuremap.seu.wiki",
+  token: "https://token.iflink.tech",
+  lobby: "https://lobby.iflink.tech",
+};
 
 export function EcosystemSwitcher({ siteUrls }: { siteUrls?: SiteUrls }) {
   const [open, setOpen] = useState(false);
@@ -65,7 +51,7 @@ export function EcosystemSwitcher({ siteUrls }: { siteUrls?: SiteUrls }) {
     };
   }, [open]);
 
-  const urls = siteUrls ?? fallbackUrls();
+  const urls = siteUrls ?? FALLBACK_URLS;
   const sites: EcosystemSite[] = [
     { key: "website", name: "IF.Link 官网", desc: "生态主页与动态", href: urls.website },
     { key: "forum", name: "IF.Base 社区", desc: "综合交流社区", href: urls.forum },
