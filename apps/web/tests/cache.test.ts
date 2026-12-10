@@ -25,17 +25,17 @@ test("authenticated subscription renders setup privately", async () => {
   assert.ok(html.includes("首次使用设置"));
   assert.ok(!html.includes("<iframe"));
   assert.ok(html.includes("个性化订阅"));
-  assert.ok(html.includes("暂不设置，先逛精选"));
-  assert.ok(!html.includes("取消修改"));
-  assert.ok(!html.includes("请先登录并定制订阅"));
+  assert.ok(html.includes("浏览精选"));
+  assert.ok(!html.includes("返回订阅"));
+  assert.ok(!html.includes("登录后定制订阅"));
 });
 
 test("profile database failure is not rendered as first use", async () => {
   const res=await fetch(`${origin}/subscription`,{headers:{cookie:"seuwiki_member=db-down"}});
   assert.equal(res.status,200);
   const html=await res.text();
-  assert.ok(html.includes("暂时无法载入订阅设置"));
-  assert.doesNotMatch(html, /<iframe|请先登录并定制订阅/);
+  assert.ok(html.includes("订阅设置加载失败"));
+  assert.doesNotMatch(html, /<iframe|登录后定制订阅/);
 });
 
 test("production gates anonymous subscription without collecting a profile", async () => {
@@ -60,7 +60,7 @@ test("production gates anonymous subscription without collecting a profile", asy
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.ok(html.includes("订阅尚未开放"));
-    assert.ok(html.includes("小范围试验"));
+    assert.ok(html.includes("返回精选"));
     assert.doesNotMatch(html, /<iframe|正在准备订阅设置|本地试验/);
   } finally {
     if (production.exitCode === null) {
@@ -78,7 +78,7 @@ test("subscription keeps shared feed topbar and links anonymous visitors to acco
   const html = await subscription.text();
   assert.ok(html.includes("精选"));
   assert.ok(html.includes("教学教务"));
-  assert.ok(html.includes("请先登录并定制订阅"));
+  assert.ok(html.includes("登录后定制订阅"));
   assert.ok(html.includes('href="/account?tab=subscription&amp;from=subscription&amp;redirect=%2Fsubscription"'));
   assert.doesNotMatch(html, /href="[^\"]*(?:channel=firstParty|\/daily|\/weekly|\/monthly)/);
   for (const path of ["/daily", "/daily/archive", "/daily/2026-10-01", "/weekly", "/monthly/2026-10"]) {

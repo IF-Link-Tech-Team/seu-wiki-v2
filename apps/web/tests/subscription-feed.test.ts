@@ -106,8 +106,8 @@ test("每个区域先显示六条，展开后可访问剩余消息", () => {
   const cards = (tree: Element) => nodes(tree, node => node.type.name === "SubscriptionCard");
   const initial = h.render();
   assert.equal(cards(initial).length, 6);
-  button(initial, "展开其余 2 条消息").props.onClick();
+  button(initial, "展开其余 2 条").props.onClick();
   assert.equal(cards(h.render()).length, 8);
-  button(h.render(), "收起更多消息").props.onClick();
+  button(h.render(), "收起列表").props.onClick();
   assert.equal(cards(h.render()).length, 6);
 });
