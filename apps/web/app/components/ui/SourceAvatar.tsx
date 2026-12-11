@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy custom avatar retained only for unrefactored Stage 2 pages; replace with @astryxdesign/core/Avatar in Stage 3. */
 import { useState } from "react";
 import { sourceInitial } from "../../lib/format";
 

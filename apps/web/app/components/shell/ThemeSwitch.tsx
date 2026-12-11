@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy hand-rolled theme radiogroup retained only for unrefactored Stage 2 shell; replace with @astryxdesign/core controls in Stage 3. */
 import { useEffect, useState, type ReactNode } from "react";
 import { IconMonitor, IconMoon, IconSun } from "../icons";
 import { applyDocumentTheme, resolvedTheme, setThemePreference, useThemePreference } from "../../lib/local-state";

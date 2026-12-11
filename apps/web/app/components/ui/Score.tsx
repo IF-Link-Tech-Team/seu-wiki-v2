@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy custom ScoreLabel pill retained only for unrefactored Stage 2 pages; replace with @astryxdesign/core/Badge in Stage 3. */
 /**
  * The AI score as a small pill, tinted by tier instead of drawn as a bar: strong picks (85+) in a wash of
  * the accent, solid ones (70+) on the quiet grey, the rest as plain text.

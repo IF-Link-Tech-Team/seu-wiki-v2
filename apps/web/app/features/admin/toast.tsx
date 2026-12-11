@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy hand-rolled admin Toaster retained only for unrefactored Stage 2 admin pages; replace with @astryxdesign/core/Toast in Stage 3. */
 // A tiny toast stack for admin command results (no dependency, one instance in the admin layout).
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";

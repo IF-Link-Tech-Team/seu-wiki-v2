@@ -1,4 +1,7 @@
-import { LinkProvider, Theme } from "@astryxdesign/core";
+import "./layers.css";
+import "./app.css";
+import { Theme } from "@astryxdesign/core/theme";
+import { LinkProvider } from "@astryxdesign/core/Link";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { titled } from "./lib/seo";
 import { SITE } from "@aihot/industry/site";
@@ -8,7 +11,6 @@ import {
 } from "react-router";
 import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { Route } from "./+types/root";
-import "./app.css";
 import { Sidebar } from "./components/shell/Sidebar";
 import { MobileTabBar } from "./components/shell/MobileTabBar";
 import { BackToTop, NavigationProgress } from "./components/shell/Chrome";

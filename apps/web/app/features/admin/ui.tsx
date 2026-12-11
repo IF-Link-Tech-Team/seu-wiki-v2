@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy hand-rolled admin primitives (AdminPage, Card, Stat, Badge, DataTable, Button, ButtonLink, Field, Input, Textarea, Select, FilterChips, Pager, ReasonDialog) retained only for unrefactored Stage 2 admin pages; replace with @astryxdesign/core primitives in Stage 3. */
 // Shared admin building blocks: page frame, cards, stats, badges, tables, buttons, fields and a
 // reason dialog (manual changes always carry a reason for the audit log).
 import { AnimatePresence, motion } from "motion/react";

@@ -1,4 +1,4 @@
-@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+/* Cascade layer order is declared first in ./layers.css (imported before this file in app/root.tsx). */
 @import "tailwindcss";
 @import "@astryxdesign/theme-neutral/fonts.css";
 @import "@astryxdesign/core/reset.css";
@@ -284,12 +284,6 @@
   --paper-toggle-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-:root,
-[data-astryx-theme="neutral"] {
-  --font-family-body: var(--font-sans);
-  --font-family-heading: var(--font-sans);
-}
-
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -357,6 +351,7 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+  /* DEPRECATED (Astryx v2 Stage 1): Legacy visual classes below are retained ONLY for unrefactored Stage 2 pages. Do NOT reuse in Stage 3; replace with @astryxdesign/core primitives. */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -537,6 +532,7 @@
   }
 }
 
+/* DEPRECATED (Astryx v2 Stage 1): Legacy visual @utility escape hatches below (browse-title, card, well, card-hover) are retained ONLY for unrefactored Stage 2 pages. Do NOT reuse in Stage 3; use @astryxdesign/core primitives. */
 @utility browse-title {
   font-family: var(--font-sans);
   font-size: clamp(1.625rem, 1.45rem + 0.55vw, 2rem);
@@ -878,23 +874,4 @@ body:has([data-sticky-topbar="stuck"]) {
 /* Report pages read on white paper in the light theme (F10); the archive column is halfway between the site sidebar and the paper. */
 :root:not([data-theme="dark"]) body:has(.report-shell) {
   background: var(--surface);
-}
-/* Reset monitor status card: a 135° wash of the state's tone (amber pending, green landed, rose alert). */
-.cr-wash {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tone, var(--ink-4)) 7%, var(--surface)), var(--surface) 60%);
-}
-/* The state dot carries a soft halo that breathes while something is pending. */
-.cr-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 9999px;
-  background: currentColor;
-  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent);
-}
-.cr-dot-live {
-  animation: cr-pulse 2s ease-in-out infinite;
-}
-@keyframes cr-pulse {
-  50% { opacity: 0.55; transform: scale(1.18); }
 }

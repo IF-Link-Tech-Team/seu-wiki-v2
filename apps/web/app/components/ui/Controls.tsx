@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy custom Button/Select/buttonClass escape hatches retained only for unrefactored Stage 2 pages; replace with @astryxdesign/core/Button and @astryxdesign/core/Selector in Stage 3. */
 import { forwardRef, type ButtonHTMLAttributes, type SelectHTMLAttributes } from "react";
 import { IconChevronDown } from "../icons";
 

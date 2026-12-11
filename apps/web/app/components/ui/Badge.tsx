@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy custom primitive retained only for unrefactored Stage 2 pages; replace with @astryxdesign/core/Badge in Stage 3. */
 import type { ReactNode } from "react";
 
 type Tone = "selected" | "accent" | "amber" | "hot" | "ok" | "neutral";

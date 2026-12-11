@@ -1,3 +1,4 @@
+/** @deprecated Astryx v2 Stage 1 — legacy layout/AsideCard/EmptyState wrappers retained only for unrefactored Stage 2 pages; replace with @astryxdesign/core primitives in Stage 3. */
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { IconChevronRight } from "../icons";
