@@ -34,7 +34,7 @@ export const PROD_SITE_URLS: SiteUrls = {
   umami: "https://umami.iflink.tech",
 };
 
-export const DEFAULT_OFFLINE_BASE_DOMAIN = "iflink.net";
+export const DEFAULT_OFFLINE_BASE_DOMAIN = "dev.iflink.tech";
 
 export function buildOfflineSiteUrls(baseDomain: string = DEFAULT_OFFLINE_BASE_DOMAIN): SiteUrls {
   const domain = baseDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, "") || DEFAULT_OFFLINE_BASE_DOMAIN;
@@ -68,6 +68,7 @@ export function resolveOfflineBaseDomain(
   for (const key of OFFLINE_ENV_KEYS) {
     const val = env[key]?.toLowerCase();
     if (!val) continue;
+    if (val.includes("dev.iflink.tech")) return "dev.iflink.tech";
     if (val.includes("dev.w33d.xyz")) return "dev.w33d.xyz";
     if (val.includes("iflink.net")) return "iflink.net";
   }
@@ -82,7 +83,7 @@ export function resolveSiteEnv(
   if (explicit === "production" || explicit === "prod") return "production";
   for (const key of OFFLINE_ENV_KEYS) {
     const val = env[key]?.toLowerCase();
-    if (val?.includes("dev.w33d.xyz") || val?.includes("iflink.net")) return "offline";
+    if (val?.includes("dev.iflink.tech") || val?.includes("dev.w33d.xyz") || val?.includes("iflink.net")) return "offline";
   }
   return "production";
 }

@@ -24,11 +24,18 @@ const BROWSER_MAX_SECONDS = 300;
 const IS_OFFLINE_SITE =
   process.env.IFLINK_ENV === "offline" ||
   process.env.IFLINK_ENV === "preview" ||
+  Boolean(process.env.SITE_URL?.includes("dev.iflink.tech")) ||
   Boolean(process.env.SITE_URL?.includes("dev.w33d.xyz")) ||
   Boolean(process.env.SITE_URL?.includes("iflink.net"));
 const OFFLINE_BASE_DOMAIN =
   process.env.OFFLINE_BASE_DOMAIN?.trim().toLowerCase() ||
-  (process.env.SITE_URL?.toLowerCase().includes("dev.w33d.xyz") ? "dev.w33d.xyz" : "iflink.net");
+  (process.env.SITE_URL?.toLowerCase().includes("dev.iflink.tech")
+    ? "dev.iflink.tech"
+    : process.env.SITE_URL?.toLowerCase().includes("dev.w33d.xyz")
+      ? "dev.w33d.xyz"
+      : process.env.SITE_URL?.toLowerCase().includes("iflink.net")
+        ? "iflink.net"
+        : "dev.iflink.tech");
 const UMAMI_ORIGIN = IS_OFFLINE_SITE ? `https://umami.${OFFLINE_BASE_DOMAIN}` : "https://umami.iflink.tech";
 const FORUM_CONNECT_ORIGIN = (
   process.env.FORUM_API_BASE ||
