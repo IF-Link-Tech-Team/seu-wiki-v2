@@ -140,9 +140,20 @@ let refreshAt: string;
 let metaDelayMs = 0;
 let feedFixture = false;
 let scheduleFixture = false;
+let sseUpstreamClosed = 0;
 const apiCookies: Array<string | undefined> = [];
 const api = createServer((req, res) => {
   const url = new URL(req.url!, "http://api.local");
+  if (url.pathname === "/api/mcp" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    res.write(": connected\n\n");
+    const tick = setInterval(() => res.write(": keepalive\n\n"), 50);
+    req.on("close", () => {
+      clearInterval(tick);
+      sseUpstreamClosed++;
+    });
+    return;
+  }
   if (!url.pathname.startsWith("/api/member/")) apiCookies.push(req.headers.cookie);
   res.setHeader("Content-Type", "application/json");
   if (url.pathname === "/api/member/subscription-profile") {
@@ -565,4 +576,21 @@ test("Astryx Neutral theme unifies /plaza and public routes in default light mod
     authenticated: true,
     member: { name: "测试同学", email: "test@seu.edu.cn" },
   });
+});
+
+test("aborting a proxied SSE stream immediately tears down the upstream API socket", async () => {
+  const before = sseUpstreamClosed;
+  const ac = new AbortController();
+  const res = await fetch(`${origin}/api/mcp`, { headers: { accept: "text/event-stream" }, signal: ac.signal });
+  assert.equal(res.status, 200);
+  const reader = res.body!.getReader();
+  const first = await reader.read();
+  assert.match(new TextDecoder().decode(first.value), /connected/);
+  ac.abort();
+  await reader.cancel().catch(() => {});
+  const deadlineMs = Date.now() + 2000;
+  while (sseUpstreamClosed === before && Date.now() < deadlineMs) {
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  assert.equal(sseUpstreamClosed, before + 1, "upstream API SSE connection must close promptly on client disconnect");
 });

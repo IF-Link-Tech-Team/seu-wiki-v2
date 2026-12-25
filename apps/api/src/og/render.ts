@@ -8,6 +8,10 @@ import sharp from "sharp";
 import { SITE } from "@aihot/industry/site";
 import { config, REPO_ROOT } from "@aihot/backend/config";
 
+// Keep libvips cache and thread count bounded alongside media/images.ts.
+sharp.cache({ memory: 24, files: 10, items: 50 });
+sharp.concurrency(2);
+
 export const OG_TEMPLATE_VERSION = "og-2026-09-29.1";
 const WIDTH = 1200;
 const HEIGHT = 630;

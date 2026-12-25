@@ -55,7 +55,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     const pathname = qi >= 0 ? raw.slice(0, qi) : raw;
     const search = qi >= 0 ? raw.slice(qi) : "";
     if (OAUTH_PROBE_PATHS.includes(pathname)) {
-      return reply.code(404).header("Cache-Control", "public, max-age=3600").type("application/json").send('{"error":"not_found"}');
+      return reply.code(404).header("Cache-Control", "public, max-age=86400, s-maxage=86400").type("application/json").send('{"error":"not_found"}');
     }
     const decision = resolveRedirect(pathname, search);
     if (decision) {
