@@ -17,6 +17,7 @@ import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
 
 const backchannelLogoutLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
+const memberMeLimiter = new SlidingWindowLimiter({ max: 120, windowMs: 60_000 });
 
 /** 合同包按 Fetch 的 Request 写（headers.get）；Fastify 的 headers 是平面对象，适配一层。 */
 function originMatches(req: FastifyRequest, baseUrl: string): boolean {
@@ -187,6 +188,8 @@ export function registerMember(app: FastifyInstance) {
   // 登录状态：动态、禁缓存、按 Cookie 变化。
   app.get("/api/member/me", async (req, reply) => {
     authHeaders(reply);
+    const rate = memberMeLimiter.take(String(req.ip ?? ""));
+    if (!rate.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "请求过于频繁，请稍后重试", cacheControl: "private, no-store, max-age=0" });
     const cfg = memberAuthConfig();
     if (!cfg) return unavailable(req, reply);
     const cookies = parseCookies(req.headers.cookie);
