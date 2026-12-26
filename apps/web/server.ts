@@ -22,6 +22,14 @@ const apiAgent = new HttpAgent({
   maxSockets: 64,
   maxFreeSockets: 16,
 });
+/**
+ * Dedicated non-keep-alive pool for long-lived SSE streams (e.g. /api/mcp) so they cannot
+ * starve regular /api/* traffic on apiAgent.
+ */
+const streamAgent = new HttpAgent({
+  keepAlive: false,
+  maxSockets: 32,
+});
 const PROXY_TIMEOUT_MS = 35_000;
 /**
  * Whether a reverse proxy in front (Caddy, nginx) records the visitor in X-Forwarded-For. Without one
@@ -183,7 +191,7 @@ async function handle(req: import("node:http").IncomingMessage, res: import("nod
     const headers = { ...req.headers, "x-forwarded-for": client, "x-real-ip": client };
     const isStreamPath = pathname === "/api/mcp";
     let upstreamRes: import("node:http").IncomingMessage | null = null;
-    const upstream = httpRequest({ hostname: API.hostname, port: API.port, path: raw, method: req.method, headers, agent: apiAgent }, (up) => {
+    const upstream = httpRequest({ hostname: API.hostname, port: API.port, path: raw, method: req.method, headers, agent: isStreamPath ? streamAgent : apiAgent }, (up) => {
       upstreamRes = up;
       if (res.destroyed || res.writableEnded) {
         up.destroy();
@@ -233,6 +241,7 @@ server.listen(PORT, HOST, () => console.log(JSON.stringify({ level: "info", msg:
 
 const shutdown = () => {
   apiAgent.destroy();
+  streamAgent.destroy();
   server.close(() => process.exit(0));
 };
 process.on("SIGTERM", shutdown);

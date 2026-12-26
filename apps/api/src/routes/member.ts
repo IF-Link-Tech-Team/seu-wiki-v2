@@ -189,13 +189,17 @@ export function registerMember(app: FastifyInstance) {
     authHeaders(reply);
     const cfg = memberAuthConfig();
     if (!cfg) return unavailable(req, reply);
+    const cookies = parseCookies(req.headers.cookie);
     const member = await memberPrincipal(req.headers.cookie);
     if (!member) {
       // 会话已失效但浏览器仍保留前端登录提示 cookie 时，顺带清除它，避免后续继续打 401。
-      if (parseCookies(req.headers.cookie)[MEMBER_HINT_COOKIE]) {
+      if (cookies[MEMBER_HINT_COOKIE]) {
         reply.header("Set-Cookie", hintCookie("", 0, secure(cfg)));
       }
       return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
+    }
+    if (cookies[MEMBER_HINT_COOKIE] !== "1") {
+      reply.header("Set-Cookie", hintCookie("1", MEMBER_SESSION_DAYS * 86400, secure(cfg)));
     }
     return reply.send({
       member: {

@@ -37,7 +37,7 @@ async function fetchMemberState(force = false): Promise<MemberState> {
     return { kind: "anonymous" };
   }
   const now = Date.now();
-  if (!force && sharedState && sharedState.kind !== "loading" && now - lastCheckedAt < FOCUS_REVALIDATE_MS) {
+  if (!force && sharedState && sharedState.kind === "member" && now - lastCheckedAt < FOCUS_REVALIDATE_MS) {
     return sharedState;
   }
   if (inflightCheck) return inflightCheck;
@@ -76,6 +76,7 @@ export function useMemberState(enabled: boolean): MemberState {
   useEffect(() => {
     if (!enabled) return;
     listeners.add(setState);
+    if (sharedState) setState(sharedState);
     load(false);
     const onPageShow = () => load(true);
     const onFocus = () => load(false);
