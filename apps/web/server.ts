@@ -3,7 +3,7 @@
 // them to the api directly.
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { createServer, request as httpRequest } from "node:http";
+import { Agent as HttpAgent, createServer, request as httpRequest } from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequestListener } from "@react-router/node";
@@ -12,6 +12,25 @@ import { isApiOwned, resolveRedirect } from "@aihot/contracts/http-policy";
 const PORT = Number(process.env.WEB_PORT || process.env.PORT || 3000);
 const HOST = process.env.WEB_HOST || "127.0.0.1";
 const API = new URL(process.env.API_BASE_URL || "http://127.0.0.1:3001");
+/**
+ * Bounded keep-alive pool for web -> api proxying. Prevents unbounded socket accumulation when
+ * upstream requests or long-lived SSE streams (e.g. /api/mcp) disconnect.
+ */
+const apiAgent = new HttpAgent({
+  keepAlive: true,
+  keepAliveMsecs: 30_000,
+  maxSockets: 64,
+  maxFreeSockets: 16,
+});
+/**
+ * Dedicated non-keep-alive pool for long-lived SSE streams (e.g. /api/mcp) so they cannot
+ * starve regular /api/* traffic on apiAgent.
+ */
+const streamAgent = new HttpAgent({
+  keepAlive: false,
+  maxSockets: 32,
+});
+const PROXY_TIMEOUT_MS = 35_000;
 /**
  * Whether a reverse proxy in front (Caddy, nginx) records the visitor in X-Forwarded-For. Without one
  * the header is never believed: a visitor could name any address and slip past the api's per-visitor
@@ -85,7 +104,14 @@ async function serveStatic(pathname: string, res: import("node:http").ServerResp
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
   });
-  createReadStream(file).pipe(res);
+  const stream = createReadStream(file);
+  stream.on("error", () => {
+    if (!res.destroyed) res.destroy();
+  });
+  res.on("close", () => {
+    if (!res.writableEnded) stream.destroy();
+  });
+  stream.pipe(res);
   return true;
 }
 
@@ -163,13 +189,40 @@ async function handle(req: import("node:http").IncomingMessage, res: import("nod
     const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",").map((v) => v.trim()).filter(Boolean);
     const client = TRUST_PROXY && forwarded.length ? forwarded[forwarded.length - 1]! : (req.socket.remoteAddress ?? "");
     const headers = { ...req.headers, "x-forwarded-for": client, "x-real-ip": client };
-    const upstream = httpRequest({ hostname: API.hostname, port: API.port, path: raw, method: req.method, headers }, (up) => {
+    const isStreamPath = pathname === "/api/mcp";
+    let upstreamRes: import("node:http").IncomingMessage | null = null;
+    const upstream = httpRequest({ hostname: API.hostname, port: API.port, path: raw, method: req.method, headers, agent: isStreamPath ? streamAgent : apiAgent }, (up) => {
+      upstreamRes = up;
+      if (res.destroyed || res.writableEnded) {
+        up.destroy();
+        return;
+      }
       res.writeHead(up.statusCode ?? 502, up.headers);
+      up.on("error", () => {
+        if (!res.destroyed) res.destroy();
+      });
       up.pipe(res);
     });
-    upstream.on("error", () => {
-      res.statusCode = 502;
-      res.end("api unavailable");
+    if (!isStreamPath) {
+      upstream.setTimeout(PROXY_TIMEOUT_MS, () => {
+        upstream.destroy(new Error("api proxy timeout"));
+      });
+    }
+    const abortUpstream = () => {
+      if (!upstream.destroyed) upstream.destroy();
+      if (upstreamRes && !upstreamRes.destroyed) upstreamRes.destroy();
+    };
+    req.on("aborted", abortUpstream);
+    req.on("error", abortUpstream);
+    res.on("close", () => {
+      if (!res.writableEnded) abortUpstream();
+    });
+    upstream.on("error", (err) => {
+      if (res.destroyed || res.writableEnded) return;
+      if (res.headersSent) return res.destroy();
+      const timedOut = err.message === "api proxy timeout";
+      res.writeHead(timedOut ? 504 : 502, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(timedOut ? "api timeout" : "api unavailable");
     });
     return req.pipe(upstream);
   }
@@ -186,6 +239,10 @@ process.on("unhandledRejection", (reason) => {
 server.keepAliveTimeout = 65_000;
 server.listen(PORT, HOST, () => console.log(JSON.stringify({ level: "info", msg: "web started", port: (server.address() as import("node:net").AddressInfo).port, pid: process.pid })));
 
-const shutdown = () => server.close(() => process.exit(0));
+const shutdown = () => {
+  apiAgent.destroy();
+  streamAgent.destroy();
+  server.close(() => process.exit(0));
+};
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

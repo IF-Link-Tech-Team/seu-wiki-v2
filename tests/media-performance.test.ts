@@ -20,6 +20,7 @@ const { xView } = await import("@aihot/backend/publication/items");
 
 let imageHits = 0;
 let failureHits = 0;
+let notFoundHits = 0;
 const png = await sharp({ create: { width: 800, height: 400, channels: 3, background: "#176b75" } }).png().toBuffer();
 // Ten noisy 160×120 frames: a GIF that animated WebP clearly beats.
 const frames = await sharp({ create: { width: 160, height: 1200, channels: 3, background: "#808080", noise: { type: "gaussian", mean: 128, sigma: 40 } } }).raw().toBuffer();
@@ -32,6 +33,7 @@ const server = createServer(async (req, res) => {
     return res.end();
   }
   if (req.url === "/fail") { failureHits++; res.writeHead(502); return res.end(); }
+  if (req.url === "/missing-404") { notFoundHits++; res.writeHead(404); return res.end(); }
   imageHits++;
   await new Promise((resolve) => setTimeout(resolve, 60));
   res.writeHead(200, { "content-type": "image/png" });
@@ -215,6 +217,25 @@ test("image HTTP responses keep issued URLs valid, reject tampering before fetch
   assert.match(short, /&sig=[0-9a-f]{16}$/);
   assert.equal((await app.inject({ url: short })).statusCode, 200);
   assert.equal((await app.inject({ url: short.replace(/sig=(.)/, (_m, c: string) => `sig=${c === "0" ? "1" : "0"}`) })).statusCode, 403);
+  assert.equal(invalid.headers["cache-control"], "no-store");
+
+  // Expired signatures are permanently invalid and cacheable at the edge.
+  const pastExp = String(Math.floor(Date.now() / 1000) - 3600);
+  const expiredParams = new URLSearchParams({ u: url, mode: "image-336", exp: pastExp, sig: signature(url, "image-336", pastExp) });
+  const expired = await app.inject({ url: `/api/img-proxy?${expiredParams}` });
+  assert.equal(expired.statusCode, 403);
+  assert.equal(expired.headers["cache-control"], "public, max-age=3600, s-maxage=3600");
+
+  // Deterministic 404 upstream failures are negatively cached with shared s-maxage=600.
+  const missingUrl = `${base}/missing-404`;
+  const missingParams = new URLSearchParams({ u: missingUrl, mode: "image-336", exp, sig: signature(missingUrl, "image-336", exp) });
+  const beforeMissing = notFoundHits;
+  const miss1 = await app.inject({ url: `/api/img-proxy?${missingParams}` });
+  const miss2 = await app.inject({ url: `/api/img-proxy?${missingParams}` });
+  assert.equal(miss1.statusCode, 502);
+  assert.equal(miss2.statusCode, 502);
+  assert.equal(miss1.headers["cache-control"], "public, max-age=600, s-maxage=600");
+  assert.equal(notFoundHits - beforeMissing, 1, "negative cache prevents repeated upstream 404 fetches");
   await app.close();
 });
 

@@ -140,9 +140,20 @@ let refreshAt: string;
 let metaDelayMs = 0;
 let feedFixture = false;
 let scheduleFixture = false;
+let sseUpstreamClosed = 0;
 const apiCookies: Array<string | undefined> = [];
 const api = createServer((req, res) => {
   const url = new URL(req.url!, "http://api.local");
+  if (url.pathname === "/api/mcp" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    res.write(": connected\n\n");
+    const tick = setInterval(() => res.write(": keepalive\n\n"), 50);
+    req.on("close", () => {
+      clearInterval(tick);
+      sseUpstreamClosed++;
+    });
+    return;
+  }
   if (!url.pathname.startsWith("/api/member/")) apiCookies.push(req.headers.cookie);
   res.setHeader("Content-Type", "application/json");
   if (url.pathname === "/api/member/subscription-profile") {
@@ -526,4 +537,21 @@ test("official nav switches inside 信息广场 with standalone topbar button an
 test("a visitor cannot name its own address to the api without a trusted proxy in front", async () => {
   const res = await fetch(`${origin}/api/site/echo-client`, { headers: { "X-Forwarded-For": "6.6.6.6", "X-Real-IP": "6.6.6.6" } });
   assert.deepEqual(await res.json(), { forwarded: "127.0.0.1", real: "127.0.0.1" });
+});
+
+test("aborting a proxied SSE stream immediately tears down the upstream API socket", async () => {
+  const before = sseUpstreamClosed;
+  const ac = new AbortController();
+  const res = await fetch(`${origin}/api/mcp`, { headers: { accept: "text/event-stream" }, signal: ac.signal });
+  assert.equal(res.status, 200);
+  const reader = res.body!.getReader();
+  const first = await reader.read();
+  assert.match(new TextDecoder().decode(first.value), /connected/);
+  ac.abort();
+  await reader.cancel().catch(() => {});
+  const deadlineMs = Date.now() + 2000;
+  while (sseUpstreamClosed === before && Date.now() < deadlineMs) {
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  assert.equal(sseUpstreamClosed, before + 1, "upstream API SSE connection must close promptly on client disconnect");
 });

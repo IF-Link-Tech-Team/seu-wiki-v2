@@ -17,6 +17,7 @@ import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
 
 const backchannelLogoutLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
+const memberMeLimiter = new SlidingWindowLimiter({ max: 120, windowMs: 60_000 });
 
 /** 合同包按 Fetch 的 Request 写（headers.get）；Fastify 的 headers 是平面对象，适配一层。 */
 function originMatches(req: FastifyRequest, baseUrl: string): boolean {
@@ -27,6 +28,12 @@ function originMatches(req: FastifyRequest, baseUrl: string): boolean {
 
 // 各站不同名（合同包默认值是 iflink_auth_return）。
 const RETURN_COOKIE = "seuwiki_auth_return";
+// 非 HttpOnly 的轻量登录提示 cookie，仅用于前端避免对匿名访客反复请求 /api/member/me 产生 401 风暴，不参与鉴权。
+const MEMBER_HINT_COOKIE = "seuwiki_member_hint";
+
+function hintCookie(value: string, maxAge: number, isSecure: boolean): string {
+  return `${MEMBER_HINT_COOKIE}=${encodeURIComponent(value)}; Path=/; SameSite=Lax; Max-Age=${maxAge}${isSecure ? "; Secure" : ""}`;
+}
 
 const secure = (cfg: MemberAuthConfig) => cfg.baseUrl.startsWith("https://");
 
@@ -96,7 +103,11 @@ export function registerMember(app: FastifyInstance) {
       if (!identity) return reply.redirect("/", 302);
       const memberId = await upsertMember({ uuid: resolved.uuid, sub: identity.sub, email: identity.email ?? resolved.email, name: identity.name ?? resolved.name });
       const session = await createMemberSession(memberId, identity, req.headers["user-agent"]);
-      const setCookies = [...clearCookies, cookie(MEMBER_SESSION_COOKIE, session, MEMBER_SESSION_DAYS * 86400, secure(cfg))];
+      const setCookies = [
+        ...clearCookies,
+        cookie(MEMBER_SESSION_COOKIE, session, MEMBER_SESSION_DAYS * 86400, secure(cfg)),
+        hintCookie("1", MEMBER_SESSION_DAYS * 86400, secure(cfg)),
+      ];
       const target = parseAuthReturnCookieValue(cookies[RETURN_COOKIE], cfg.baseUrl) ?? "/";
       // 后台授权（决策 13.7）：roles 里的社区管理员角色在服务端判定，权限真源在 IF.Link，本站不留名单。
       const wantsAdmin = /^\/admin(\/|\?|$)/.test(target);
@@ -165,7 +176,11 @@ export function registerMember(app: FastifyInstance) {
     const cfg = memberAuthConfig();
     const isSecure = cfg ? secure(cfg) : false;
     reply
-      .header("Set-Cookie", [cookie(MEMBER_SESSION_COOKIE, "", 0, isSecure), cookie(ADMIN_SESSION_COOKIE, "", 0, isSecure)])
+      .header("Set-Cookie", [
+        cookie(MEMBER_SESSION_COOKIE, "", 0, isSecure),
+        hintCookie("", 0, isSecure),
+        cookie(ADMIN_SESSION_COOKIE, "", 0, isSecure),
+      ])
       .header("Cache-Control", "no-store");
     return reply.redirect("/", 303);
   });
@@ -173,9 +188,22 @@ export function registerMember(app: FastifyInstance) {
   // 登录状态：动态、禁缓存、按 Cookie 变化。
   app.get("/api/member/me", async (req, reply) => {
     authHeaders(reply);
-    if (!memberAuthConfig()) return unavailable(req, reply);
+    const rate = memberMeLimiter.take(String(req.ip ?? ""));
+    if (!rate.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "请求过于频繁，请稍后重试", cacheControl: "private, no-store, max-age=0" });
+    const cfg = memberAuthConfig();
+    if (!cfg) return unavailable(req, reply);
+    const cookies = parseCookies(req.headers.cookie);
     const member = await memberPrincipal(req.headers.cookie);
-    if (!member) return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
+    if (!member) {
+      // 会话已失效但浏览器仍保留前端登录提示 cookie 时，顺带清除它，避免后续继续打 401。
+      if (cookies[MEMBER_HINT_COOKIE]) {
+        reply.header("Set-Cookie", hintCookie("", 0, secure(cfg)));
+      }
+      return sendProblem(req, reply, { status: 401, code: "unauthorized", detail: "未登录", cacheControl: "private, no-store, max-age=0" });
+    }
+    if (cookies[MEMBER_HINT_COOKIE] !== "1") {
+      reply.header("Set-Cookie", hintCookie("1", MEMBER_SESSION_DAYS * 86400, secure(cfg)));
+    }
     return reply.send({
       member: {
         id: member.memberId, email: member.email, name: member.name,
