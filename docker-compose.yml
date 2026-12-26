@@ -58,11 +58,11 @@ services:
 
   api:
     <<: *app
-    mem_limit: 512m
+    mem_limit: 640m
     command: ["node", "apps/api/src/main.ts"]
     environment:
       <<: *app-env
-      NODE_OPTIONS: "--max-old-space-size=384"
+      NODE_OPTIONS: "--max-old-space-size=320"
       API_HOST: 0.0.0.0
       API_PORT: "3001"
     depends_on:
