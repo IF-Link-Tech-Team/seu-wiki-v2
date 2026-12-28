@@ -186,7 +186,7 @@ export function registerMember(app: FastifyInstance) {
   });
 
   // 登录状态：动态、禁缓存、按 Cookie 变化。
-  app.get("/api/member/me", async (req, reply) => {
+  app.get("/api/member/me", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
     authHeaders(reply);
     const rate = memberMeLimiter.take(String(req.ip ?? ""));
     if (!rate.allowed) return sendProblem(req, reply, { status: 429, code: "rate_limited", detail: "请求过于频繁，请稍后重试", cacheControl: "private, no-store, max-age=0" });
