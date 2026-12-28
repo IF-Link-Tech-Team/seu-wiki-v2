@@ -78,14 +78,20 @@ const STORY_INPUT = z.strictObject({
 
 // Agents repeat the same calls. Answers are kept 30 s, within the minute the v1 HTTP answers are
 // shared for; a failed read is not kept.
+const RESULT_TTL_MS = 30_000;
+const RESULT_MAX_ENTRIES = 128;
 const results = new Map<string, { at: number; value: Promise<unknown> }>();
 function recent<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
   const hit = results.get(key);
-  if (hit && Date.now() - hit.at < 30_000) return hit.value as Promise<T>;
+  if (hit && now - hit.at < RESULT_TTL_MS) return hit.value as Promise<T>;
+  for (const [k, v] of results) {
+    if (now - v.at >= RESULT_TTL_MS) results.delete(k);
+  }
   const value = load();
   value.catch(() => results.delete(key));
-  if (results.size >= 500) results.delete(results.keys().next().value!);
-  results.set(key, { at: Date.now(), value });
+  if (results.size >= RESULT_MAX_ENTRIES) results.delete(results.keys().next().value!);
+  results.set(key, { at: now, value });
   return value;
 }
 

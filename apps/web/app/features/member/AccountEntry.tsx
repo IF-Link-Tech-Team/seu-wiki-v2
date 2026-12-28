@@ -10,28 +10,82 @@ export type MemberState =
   | { kind: "member"; name: string }
   | { kind: "unavailable" };
 
-export function useMemberState(enabled: boolean): MemberState {
-  const [state, setState] = useState<MemberState>({ kind: "loading" });
-  const load = useCallback(async () => {
+const MEMBER_HINT_RE = /(?:^|;\s*)seuwiki_member_hint=1(?:$|;)/;
+const FOCUS_REVALIDATE_MS = 60_000;
+
+let sharedState: MemberState | null = null;
+let lastCheckedAt = 0;
+let inflightCheck: Promise<MemberState> | null = null;
+const listeners = new Set<(next: MemberState) => void>();
+
+function hasMemberHintCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return MEMBER_HINT_RE.test(document.cookie);
+}
+
+function publishState(next: MemberState) {
+  sharedState = next;
+  for (const listener of listeners) listener(next);
+}
+
+async function fetchMemberState(force = false): Promise<MemberState> {
+  // Anonymous visitors without the non-HttpOnly login hint cookie skip /api/member/me entirely,
+  // avoiding a 401 request on every page view and window focus.
+  if (!hasMemberHintCookie()) {
+    lastCheckedAt = Date.now();
+    publishState({ kind: "anonymous" });
+    return { kind: "anonymous" };
+  }
+  const now = Date.now();
+  if (!force && sharedState && sharedState.kind === "member" && now - lastCheckedAt < FOCUS_REVALIDATE_MS) {
+    return sharedState;
+  }
+  if (inflightCheck) return inflightCheck;
+  inflightCheck = (async (): Promise<MemberState> => {
     try {
       const res = await fetch("/api/member/me", { cache: "no-store", credentials: "same-origin" });
-      if (res.status === 401) return setState({ kind: "anonymous" });
-      if (!res.ok) return setState({ kind: "unavailable" });
+      lastCheckedAt = Date.now();
+      if (res.status === 401) {
+        publishState({ kind: "anonymous" });
+        return { kind: "anonymous" };
+      }
+      if (!res.ok) {
+        publishState({ kind: "unavailable" });
+        return { kind: "unavailable" };
+      }
       const data = (await res.json()) as { member: { name: string | null; email: string | null } };
-      setState({ kind: "member", name: data.member.name ?? data.member.email ?? "已登录" });
+      const next: MemberState = { kind: "member", name: data.member.name ?? data.member.email ?? "已登录" };
+      publishState(next);
+      return next;
     } catch {
-      setState({ kind: "unavailable" });
+      lastCheckedAt = Date.now();
+      publishState({ kind: "unavailable" });
+      return { kind: "unavailable" };
+    } finally {
+      inflightCheck = null;
     }
+  })();
+  return inflightCheck;
+}
+
+export function useMemberState(enabled: boolean): MemberState {
+  const [state, setState] = useState<MemberState>(() => (enabled ? (sharedState ?? { kind: "loading" }) : { kind: "anonymous" }));
+  const load = useCallback((force = false) => {
+    void fetchMemberState(force);
   }, []);
   useEffect(() => {
     if (!enabled) return;
-    void load();
-    const onShow = () => void load();
-    window.addEventListener("pageshow", onShow);
-    window.addEventListener("focus", onShow);
+    listeners.add(setState);
+    if (sharedState) setState(sharedState);
+    load(false);
+    const onPageShow = () => load(true);
+    const onFocus = () => load(false);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("focus", onFocus);
     return () => {
-      window.removeEventListener("pageshow", onShow);
-      window.removeEventListener("focus", onShow);
+      listeners.delete(setState);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("focus", onFocus);
     };
   }, [enabled, load]);
   return enabled ? state : { kind: "anonymous" };

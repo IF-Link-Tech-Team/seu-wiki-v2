@@ -1,6 +1,6 @@
 // Signed image proxy. Unsigned, badly signed or expired requests are 403 without any upstream fetch.
 import type { FastifyInstance } from "fastify";
-import { produceImage } from "@aihot/backend/media/images";
+import { ImgProxyFailureError, produceImage } from "@aihot/backend/media/images";
 import { verifyProxyRequest } from "@aihot/backend/media/imgproxy";
 import { looseQuery } from "../http/respond.ts";
 
@@ -20,7 +20,10 @@ export function registerMedia(app: FastifyInstance) {
       return reply.code(204).header("X-Img-Proxy-Sig", "valid").header("X-Accel-Expires", String(remaining)).send();
     }
     if (!verdict.ok) {
-      return reply.code(403).header("Cache-Control", "no-store").type("text/plain; charset=utf-8").send("Forbidden");
+      // Expired signatures can never become valid again: let CDN/browsers cache the 403 so old pages
+      // and crawlers stop hammering origin.
+      const cacheControl = verdict.reason === "expired" ? "public, max-age=3600, s-maxage=3600" : "no-store";
+      return reply.code(403).header("Cache-Control", cacheControl).type("text/plain; charset=utf-8").send("Forbidden");
     }
     try {
       const { body, type } = await produceImage(verdict.url, verdict.mode);
@@ -32,9 +35,15 @@ export function registerMedia(app: FastifyInstance) {
         .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
         .send(body);
     } catch (error) {
-
-      req.log.warn({ err: String(error), host: new URL(verdict.url).hostname }, "img-proxy upstream failed");
-      return reply.code(502).header("Cache-Control", "public, max-age=300").type("text/plain; charset=utf-8").send("Upstream image unavailable");
+      const failure = error instanceof ImgProxyFailureError ? error : null;
+      const host = new URL(verdict.url).hostname;
+      if (failure?.cached) {
+        req.log.debug({ err: failure.message, host, hostTripped: failure.hostTripped }, "img-proxy negative cache hit");
+      } else {
+        req.log.warn({ err: String(error), host }, "img-proxy upstream failed");
+      }
+      const negAge = failure?.permanent ? 600 : 120;
+      return reply.code(502).header("Cache-Control", `public, max-age=${negAge}, s-maxage=${negAge}`).type("text/plain; charset=utf-8").send("Upstream image unavailable");
     }
   });
 }

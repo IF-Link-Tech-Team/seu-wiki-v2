@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import { randomUUID } from "node:crypto";
 import { OAUTH_PROBE_PATHS, resolveRedirect } from "@aihot/contracts/http-policy";
 import { sql } from "@aihot/backend/db";
@@ -55,7 +56,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     const pathname = qi >= 0 ? raw.slice(0, qi) : raw;
     const search = qi >= 0 ? raw.slice(qi) : "";
     if (OAUTH_PROBE_PATHS.includes(pathname)) {
-      return reply.code(404).header("Cache-Control", "public, max-age=3600").type("application/json").send('{"error":"not_found"}');
+      return reply.code(404).header("Cache-Control", "public, max-age=86400, s-maxage=86400").type("application/json").send('{"error":"not_found"}');
     }
     const decision = resolveRedirect(pathname, search);
     if (decision) {
@@ -69,6 +70,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     const started = Date.now();
     await sql`SELECT 1`;
     return reply.header("Cache-Control", "no-store").send({ ok: true, db: "ok", ms: Date.now() - started, release: process.env.AIHOT_RELEASE ?? "dev" });
+  });
+
+  await app.register(rateLimit, {
+    max: 600,
+    timeWindow: "1 minute",
   });
 
   registerSite(app);

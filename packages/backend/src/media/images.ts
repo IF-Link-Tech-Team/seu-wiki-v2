@@ -10,18 +10,101 @@ import { guardedFetch, type GuardedResponse } from "../lib/http-fetch.ts";
 import { IMAGE_WIDTHS } from "./renditions.ts";
 import { rasterImageType } from "./raster.ts";
 
+// Cap libvips memory and thread concurrency so image resizing does not inflate container RSS.
+sharp.cache({ memory: 24, files: 10, items: 50 });
+sharp.concurrency(2);
+
 const CACHE_DIR = path.join(config.dataDir, "imgcache");
 const ORIGINAL_TTL_MS = 60_000;
-const ORIGINAL_MAX_BYTES = 32 * 1024 * 1024;
-const ORIGINAL_MAX_ENTRIES = 32;
+const ORIGINAL_MAX_BYTES = 16 * 1024 * 1024;
+const ORIGINAL_MAX_ENTRIES = 16;
+const TRANSIENT_FAILURE_TTL_MS = 2 * 60_000;
+const PERMANENT_FAILURE_TTL_MS = 30 * 60_000;
+const FAILURE_MAX_ENTRIES = 1024;
+const HOST_DNS_BREAKER_TTL_MS = 15 * 60_000;
+const HOST_TRANSIENT_BREAKER_TTL_MS = 3 * 60_000;
+const HOST_TRANSIENT_BREAKER_THRESHOLD = 5;
+const HOST_BREAKER_MAX_ENTRIES = 256;
+
+export class ImgProxyFailureError extends Error {
+  readonly permanent: boolean;
+  readonly cached: boolean;
+  readonly hostTripped: boolean;
+  constructor(message: string, opts: { permanent: boolean; cached?: boolean; hostTripped?: boolean }) {
+    super(message);
+    this.name = "ImgProxyFailureError";
+    this.permanent = opts.permanent;
+    this.cached = opts.cached ?? false;
+    this.hostTripped = opts.hostTripped ?? false;
+  }
+}
+
 const recentOriginals = new Map<string, { value: GuardedResponse; until: number }>();
 let originalBytes = 0;
 const inflight = new Map<string, Promise<{ body: Buffer; type: string }>>();
 const originals = new Map<string, Promise<GuardedResponse>>();
-const failures = new Map<string, { until: number; error: unknown }>();
+const failures = new Map<string, { until: number; message: string; permanent: boolean }>();
+const hostBreakers = new Map<string, { count: number; openUntil: number; reason: string; permanent: boolean }>();
+
+function classifyError(error: unknown): { message: string; permanent: boolean; dnsDead: boolean; perUrlClientError: boolean } {
+  const message = error instanceof Error ? error.message : String(error);
+  const parts: string[] = [];
+  let cur: unknown = error;
+  for (let depth = 0; cur != null && depth <= 4; depth++) {
+    if (typeof cur === "object") {
+      const code = (cur as { code?: unknown }).code;
+      if (typeof code === "string" && code) parts.push(code);
+      const msg = (cur as { message?: unknown }).message;
+      if (typeof msg === "string" && msg) parts.push(msg);
+      cur = (cur as { cause?: unknown }).cause;
+    } else {
+      parts.push(String(cur));
+      break;
+    }
+  }
+  const full = parts.length ? parts.join(" ") : String(error);
+  const dnsDead = /\b(?:ENOTFOUND|EAI_NONAME)\b/i.test(full);
+  const perUrlClientError = /upstream (?:400|401|403|404|410|451)\b/i.test(full);
+  const permanent = dnsDead || /upstream (?:404|410)\b|upstream is not an image|unsupported raster image/i.test(full);
+  return { message, permanent, dnsDead, perUrlClientError };
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function pruneFailures(now: number): void {
+  for (const [k, v] of failures) {
+    if (v.until <= now) failures.delete(k);
+  }
+}
+
+function recordHostSuccess(host: string): void {
+  if (host) hostBreakers.delete(host);
+}
+
+function recordHostFailure(host: string, info: { message: string; permanent: boolean; dnsDead: boolean; perUrlClientError?: boolean }, now: number): void {
+  if (!host) return;
+  if (info.dnsDead) {
+    if (hostBreakers.size >= HOST_BREAKER_MAX_ENTRIES) hostBreakers.delete(hostBreakers.keys().next().value!);
+    hostBreakers.set(host, { count: HOST_TRANSIENT_BREAKER_THRESHOLD, openUntil: now + HOST_DNS_BREAKER_TTL_MS, reason: info.message, permanent: true });
+    return;
+  }
+  // Only trip host-level circuit breaker on transport/429/5xx/timeout failures, not per-URL 4xx or permanent decode errors.
+  if (info.permanent || info.perUrlClientError) return;
+  const prev = hostBreakers.get(host);
+  const count = (prev && prev.openUntil === 0 ? prev.count : 0) + 1;
+  const openUntil = count >= HOST_TRANSIENT_BREAKER_THRESHOLD ? now + HOST_TRANSIENT_BREAKER_TTL_MS : 0;
+  if (hostBreakers.size >= HOST_BREAKER_MAX_ENTRIES && !prev) hostBreakers.delete(hostBreakers.keys().next().value!);
+  hostBreakers.set(host, { count, openUntil, reason: info.message, permanent: false });
+}
 
 // Responsive candidates and a later lightbox can request the same source in successive turns.
-// Keep at most 32 MiB / 32 originals for one minute as well as sharing in-flight downloads.
+// Keep at most 16 MiB / 16 originals for one minute as well as sharing in-flight downloads.
 function pruneOriginals(now: number): void {
   for (const [url, entry] of recentOriginals) {
     if (entry.until <= now) {
@@ -43,8 +126,16 @@ function rememberOriginal(url: string, value: GuardedResponse): void {
   recentOriginals.set(url, { value, until: now + ORIGINAL_TTL_MS });
   originalBytes += value.body.length;
 }
+
+function forgetOriginal(url: string): void {
+  const entry = recentOriginals.get(url);
+  if (!entry) return;
+  originalBytes -= entry.value.body.length;
+  recentOriginals.delete(url);
+}
 function original(url: string): Promise<GuardedResponse> {
-  pruneOriginals(Date.now());
+  const now = Date.now();
+  pruneOriginals(now);
   const recent = recentOriginals.get(url);
   if (recent) {
     recentOriginals.delete(url);
@@ -52,18 +143,33 @@ function original(url: string): Promise<GuardedResponse> {
     return Promise.resolve(recent.value);
   }
   const failed = failures.get(url);
-  if (failed && failed.until > Date.now()) return Promise.reject(failed.error);
-  failures.delete(url);
+  if (failed && failed.until > now) {
+    return Promise.reject(new ImgProxyFailureError(failed.message, { permanent: failed.permanent, cached: true }));
+  }
+  if (failed) failures.delete(url);
+
+  const host = hostOf(url);
+  const breaker = host ? hostBreakers.get(host) : undefined;
+  if (breaker && breaker.openUntil > now) {
+    return Promise.reject(new ImgProxyFailureError(`circuit open for ${host}: ${breaker.reason}`, { permanent: breaker.permanent, cached: true, hostTripped: true }));
+  }
+  if (breaker && breaker.openUntil > 0 && breaker.openUntil <= now) hostBreakers.delete(host);
+
   let job = originals.get(url);
   if (!job) {
     job = fetchOriginal(url).then((res) => {
+      recordHostSuccess(host);
       rememberOriginal(url, res);
       return res;
     }).catch((error: unknown) => {
-      // A failed original is not refetched for a minute; this also coalesces failures across signed modes.
-      failures.set(url, { until: Date.now() + 60_000, error });
-      if (failures.size > 512) failures.delete(failures.keys().next().value!);
-      throw error;
+      const failNow = Date.now();
+      const info = classifyError(error);
+      pruneFailures(failNow);
+      const ttl = info.permanent ? PERMANENT_FAILURE_TTL_MS : TRANSIENT_FAILURE_TTL_MS;
+      if (failures.size >= FAILURE_MAX_ENTRIES) failures.delete(failures.keys().next().value!);
+      failures.set(url, { until: failNow + ttl, message: info.message, permanent: info.permanent });
+      recordHostFailure(host, info, failNow);
+      throw new ImgProxyFailureError(info.message, { permanent: info.permanent, cached: false });
     }).finally(() => originals.delete(url));
     originals.set(url, job);
   }
@@ -142,7 +248,21 @@ async function produce(url: string, mode: string): Promise<{ body: Buffer; type:
     // not cached
   }
   const res = await original(url);
-  const image = await resizeImage(res.body, res.headers.get("content-type") ?? "", mode);
+  let image: { body: Buffer; type: string };
+  try {
+    image = await resizeImage(res.body, res.headers.get("content-type") ?? "", mode);
+  } catch (error: unknown) {
+    const info = classifyError(error);
+    if (info.permanent) {
+      const failNow = Date.now();
+      forgetOriginal(url);
+      pruneFailures(failNow);
+      if (failures.size >= FAILURE_MAX_ENTRIES) failures.delete(failures.keys().next().value!);
+      failures.set(url, { until: failNow + PERMANENT_FAILURE_TTL_MS, message: info.message, permanent: true });
+      throw new ImgProxyFailureError(info.message, { permanent: true, cached: false });
+    }
+    throw error;
+  }
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, image.body);
   await writeFile(`${file}.type`, image.type);
