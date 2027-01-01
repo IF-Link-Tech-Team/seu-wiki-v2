@@ -105,6 +105,7 @@ export const OAUTH_PROBE_PATHS = [
  */
 export const API_OWNED_PATTERNS: RegExp[] = [
   /^\/api\//,
+  /^\/internal\/v1\/member-activity$/,
   /^\/feed(\.xml|\/.*)?$/,
   /^\/(rss|rss\.xml|atom\.xml)$/,
   /^\/openapi-v1\.json$/,

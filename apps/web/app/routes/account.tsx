@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import type { SubscriptionProfile } from "@aihot/contracts/subscription";
-import { IconUsers } from "../components/icons";
+import { buildIflinkProfileUrl, buildIflinkSettingsUrl } from "@aihot/contracts/iflink-profile";
+import { IconExternal, IconUsers } from "../components/icons";
 import { EmptyState } from "../components/ui/Page";
 import { PillTabs } from "../components/ui/Tabs";
 import { ForumPostsPanel } from "../features/account/ForumPostsPanel";
@@ -12,7 +13,7 @@ import { OptimizedOnboarding } from "../features/subscription/OptimizedOnboardin
 import { ProfileDialog } from "../features/subscription/ProfileDialog";
 import { SubscriptionProfileSummary } from "../features/subscription/SubscriptionProfileSummary";
 import { apiGet, ApiError } from "../lib/api.server";
-import { FORUM_BASE } from "../lib/forum.server";
+import { FORUM_BASE, IFLINK_PROFILE_BASE } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 
 type AccountTab = "subscription" | "starred" | "posts";
@@ -97,6 +98,7 @@ export async function loader({ request }: { request: Request }) {
     revision,
     subscriptionUnavailable,
     forumBase: FORUM_BASE,
+    iflinkProfileBase: IFLINK_PROFILE_BASE,
     initialTab,
     from,
     redirectTarget,
@@ -199,6 +201,10 @@ export default function AccountPage() {
   }
 
   const displayName = data.member?.name || data.member?.email || "已登录用户";
+  const iflinkProfileHref = data.member
+    ? buildIflinkProfileUrl({ id: data.member.id }, data.iflinkProfileBase)
+    : null;
+  const iflinkSettingsHref = buildIflinkSettingsUrl(data.iflinkProfileBase);
   const secondaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
   const primaryBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-contrast transition-colors hover:bg-accent-ink disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13.5px]";
   const dangerBtn = "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-hot/30 bg-hot-soft px-4 text-[15px] font-medium text-hot transition-colors hover:bg-hot/15 disabled:opacity-40 md:min-h-10 md:w-auto md:text-[13px]";
@@ -220,22 +226,56 @@ export default function AccountPage() {
         {data.member ? (
           <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                <IconUsers size={20} />
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-[16px] font-semibold text-ink">{displayName}</span>
-                  <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
-                </div>
-                {data.member.email && <p className="mt-0.5 truncate text-[13px] text-ink-3">{data.member.email}</p>}
-              </div>
+              {iflinkProfileHref ? (
+                <a
+                  href={iflinkProfileHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex min-w-0 items-center gap-3"
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-opacity group-hover:opacity-85">
+                    <IconUsers size={20} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[16px] font-semibold text-ink group-hover:text-accent group-hover:underline">
+                        {displayName}
+                      </span>
+                      <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
+                    </span>
+                    {data.member.email && <span className="mt-0.5 block truncate text-[13px] text-ink-3">{data.member.email}</span>}
+                  </span>
+                </a>
+              ) : (
+                <>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                    <IconUsers size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[16px] font-semibold text-ink">{displayName}</span>
+                      <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
+                    </div>
+                    {data.member.email && <p className="mt-0.5 truncate text-[13px] text-ink-3">{data.member.email}</p>}
+                  </div>
+                </>
+              )}
             </div>
-            <form method="post" action="/api/logto/sign-out" className="w-full md:w-auto">
-              <button type="submit" className={secondaryBtn}>
-                退出登录
-              </button>
-            </form>
+            <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+              {iflinkProfileHref && (
+                <a href={iflinkProfileHref} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} gap-1.5`}>
+                  IF.Link 主页 <IconExternal size={13} />
+                </a>
+              )}
+              <a href={iflinkSettingsHref} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} gap-1.5`}>
+                统一资料设置 <IconExternal size={13} />
+              </a>
+              <form method="post" action="/api/logto/sign-out" className="w-full md:w-auto">
+                <button type="submit" className={secondaryBtn}>
+                  退出登录
+                </button>
+              </form>
+            </div>
           </div>
         ) : (
           <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">

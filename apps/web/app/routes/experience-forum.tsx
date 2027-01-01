@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { data as withHeaders, Link, useLoaderData, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/experience-forum";
 import type { loader as rootLoader } from "../root";
-import { FORUM_BASE, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
+import { FORUM_BASE, IFLINK_PROFILE_BASE, forumGet, ForumError, type ForumFollowingPage, type ForumHotPage, type ForumPostListItem } from "../lib/forum.server";
 import { pageMeta } from "../lib/seo";
 import { PillTabs } from "../components/ui/Tabs";
 import { ForumPostList, LoadMoreHot } from "../features/forum/ForumPostList";
@@ -15,7 +15,7 @@ import { accountLoginHref } from "../features/member/member-return";
 export async function loader({ request }: Route.LoaderArgs) {
   try {
     const hot = await forumGet<ForumHotPage>("/api/posts?sort=hot&limit=20", { signal: request.signal });
-    return withHeaders({ hot, forumBase: FORUM_BASE }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
+    return withHeaders({ hot, forumBase: FORUM_BASE, iflinkProfileBase: IFLINK_PROFILE_BASE }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
   } catch (error) {
     if (error instanceof ForumError) throw withHeaders({ message: "unavailable" }, { status: 503 });
     throw error;
@@ -35,7 +35,15 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 /** 关注流：浏览器直连论坛（同站 cookie + 论坛 CORS 白名单），未登录/未开通过论坛给引导。 */
-function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteMember: boolean }) {
+function FollowingFeed({
+  forumBase,
+  isSiteMember,
+  iflinkProfileBase,
+}: {
+  forumBase: string;
+  isSiteMember: boolean;
+  iflinkProfileBase: string;
+}) {
   const [state, setState] = useState<{ kind: "loading" } | { kind: "unauthorized" } | { kind: "error" } | { kind: "ok"; posts: ForumPostListItem[]; suggested: ForumFollowingPage["suggested_tags"] }>({ kind: "loading" });
   useEffect(() => {
     let cancelled = false;
@@ -102,11 +110,11 @@ function FollowingFeed({ forumBase, isSiteMember }: { forumBase: string; isSiteM
       </EmptyState>
     );
   }
-  return <ForumPostList posts={state.posts} forumBase={forumBase} />;
+  return <ForumPostList posts={state.posts} forumBase={forumBase} iflinkProfileBase={iflinkProfileBase} />;
 }
 
 export default function ExperienceForum() {
-  const { hot, forumBase } = useLoaderData<typeof loader>();
+  const { hot, forumBase, iflinkProfileBase } = useLoaderData<typeof loader>();
   const memberAuth = useRouteLoaderData<typeof rootLoader>("root")?.memberAuth ?? false;
   const memberState = useMemberState(memberAuth);
   const isSiteMember = memberState.kind === "member";
@@ -177,12 +185,12 @@ export default function ExperienceForum() {
             </EmptyState>
           ) : (
             <>
-              <ForumPostList posts={hot.posts} forumBase={forumBase} />
-              <LoadMoreHot forumBase={forumBase} initialOffset={hot.next_offset} />
+              <ForumPostList posts={hot.posts} forumBase={forumBase} iflinkProfileBase={iflinkProfileBase} />
+              <LoadMoreHot forumBase={forumBase} initialOffset={hot.next_offset} iflinkProfileBase={iflinkProfileBase} />
             </>
           )
         ) : (
-          <FollowingFeed forumBase={forumBase} isSiteMember={isSiteMember} />
+          <FollowingFeed forumBase={forumBase} isSiteMember={isSiteMember} iflinkProfileBase={iflinkProfileBase} />
         )}
       </div>
     </div>

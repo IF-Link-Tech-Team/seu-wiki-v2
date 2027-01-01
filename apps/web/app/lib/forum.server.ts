@@ -2,8 +2,13 @@
 // 公开读（热榜、手册）由 SSR 经服务端拉取；关注流带用户身份，由浏览器直连论坛（凭同源站
 // cookie + 论坛侧 CORS 白名单）。发帖/评论等生产场景一律跳论坛完成。
 
+import { normalizeIflinkProfileBase } from "@aihot/contracts/iflink-profile";
+
 /** 论坛站点根地址（也用于外链：帖子详情、发帖页、登录引导）。 */
 export const FORUM_BASE = (process.env.FORUM_API_BASE || "https://forum.seu.wiki").replace(/\/+$/, "");
+
+/** IF.Link 统一门户根地址（用于成员头像/昵称跳转到 /@username 或 /u/{uuid} 主页与资料设置）。 */
+export const IFLINK_PROFILE_BASE = normalizeIflinkProfileBase(process.env.IFLINK_PROFILE_BASE_URL);
 
 export class ForumError extends Error {
   readonly status: number;
