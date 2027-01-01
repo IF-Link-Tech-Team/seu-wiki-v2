@@ -24,7 +24,9 @@ import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
 
 const backchannelLogoutLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
-const memberActivityLimiter = new SlidingWindowLimiter({ max: 120, windowMs: 60_000 });
+const memberActivityIpFloodLimiter = new SlidingWindowLimiter({ max: 1200, windowMs: 60_000 });
+const memberActivityAuthFailLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
+const memberActivityClientLimiter = new SlidingWindowLimiter({ max: 600, windowMs: 60_000 });
 
 /** 合同包按 Fetch 的 Request 写（headers.get）；Fastify 的 headers 是平面对象，适配一层。 */
 function originMatches(req: FastifyRequest, baseUrl: string): boolean {
@@ -270,9 +272,16 @@ export function registerMember(app: FastifyInstance) {
   // Federated Pull v2：供 IF.Link 统一主页（iflink.tech）经 Logto M2M 拉取成员公开动态。
   app.get("/internal/v1/member-activity", async (req, reply) => {
     reply.header("Cache-Control", "private, no-store").header("Vary", "Authorization");
-    const rate = memberActivityLimiter.take(String(req.ip ?? ""));
-    if (!rate.allowed) {
-      return reply.code(429).header("Retry-After", String(rate.retryAfter)).send({ error: "rate_limited" });
+    const ip = String(req.ip ?? "");
+    const ipFlood = memberActivityIpFloodLimiter.take(ip);
+    if (!ipFlood.allowed) {
+      return sendProblem(req, reply, {
+        status: 429,
+        code: "rate_limited",
+        detail: "Too many requests.",
+        retryAfter: ipFlood.retryAfter,
+        cacheControl: "private, no-store",
+      });
     }
     const cfg = memberActivityConfig();
     if (!cfg) {
@@ -283,10 +292,21 @@ export function registerMember(app: FastifyInstance) {
         cacheControl: "private, no-store",
       });
     }
+    let clientId: string;
     try {
-      await verifyMemberActivityToken(cfg, req.headers.authorization);
+      ({ clientId } = await verifyMemberActivityToken(cfg, req.headers.authorization));
     } catch (error) {
       if (error instanceof MemberActivityAuthError) {
+        const failRate = memberActivityAuthFailLimiter.take(ip);
+        if (!failRate.allowed) {
+          return sendProblem(req, reply, {
+            status: 429,
+            code: "rate_limited",
+            detail: "Too many failed authentication attempts.",
+            retryAfter: failRate.retryAfter,
+            cacheControl: "private, no-store",
+          });
+        }
         return sendProblem(req, reply, {
           status: error.status,
           code: error.code,
@@ -295,6 +315,16 @@ export function registerMember(app: FastifyInstance) {
         });
       }
       throw error;
+    }
+    const clientRate = memberActivityClientLimiter.take(clientId);
+    if (!clientRate.allowed) {
+      return sendProblem(req, reply, {
+        status: 429,
+        code: "rate_limited",
+        detail: "Client rate limit exceeded.",
+        retryAfter: clientRate.retryAfter,
+        cacheControl: "private, no-store",
+      });
     }
     const parsed = parseMemberActivityQuery((req.query ?? {}) as Record<string, unknown>);
     if (!parsed) {

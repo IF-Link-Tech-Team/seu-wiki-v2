@@ -2,7 +2,7 @@
 // 服务端拉取用户在本站的公开动态。只认 Logto M2M Bearer JWT（受众 + 客户端白名单 +
 // profile:activity:read 权限范围），未配置时 fail closed（503），且绝不泄露邮箱、学院、
 // 订阅画像等私有字段。
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { createRemoteJWKSet, errors as joseErrors, jwtVerify, type JWTPayload } from "jose";
 import {
   IFLINK_UUID_PATTERN,
   type MemberActivityItem,
@@ -98,20 +98,25 @@ export async function verifyMemberActivityToken(
   try {
     const keySource = options?.jwks ?? getJwks(cfg.logtoEndpoint);
     ({ payload } = await jwtVerify(token, keySource as never, {
+      algorithms: ["RS256", "ES384"],
       issuer: issuerCandidates(cfg.logtoEndpoint),
       audience: cfg.apiResource,
+      requiredClaims: ["exp", "iat", "client_id"],
+      clockTolerance: 60,
     }));
-  } catch {
-    throw new MemberActivityAuthError(401, "invalid_token", "Invalid or expired M2M token.");
+  } catch (error) {
+    if (error instanceof joseErrors.JOSEError && !(error instanceof joseErrors.JWKSTimeout)) {
+      throw new MemberActivityAuthError(401, "invalid_token", "Invalid or expired M2M token.");
+    }
+    throw error;
   }
 
-  const clientId =
-    typeof payload.client_id === "string" && payload.client_id.trim()
-      ? payload.client_id.trim()
-      : typeof payload.sub === "string" && payload.sub.trim()
-        ? payload.sub.trim()
-        : null;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (typeof payload.iat !== "number" || !Number.isFinite(payload.iat) || payload.iat > nowSeconds + 60) {
+    throw new MemberActivityAuthError(401, "invalid_token", "Invalid M2M token iat.");
+  }
 
+  const clientId = typeof payload.client_id === "string" ? payload.client_id.trim() : "";
   if (!clientId || !cfg.allowedClientIds.has(clientId)) {
     throw new MemberActivityAuthError(403, "forbidden_client", "Client is not authorized for member activity.");
   }

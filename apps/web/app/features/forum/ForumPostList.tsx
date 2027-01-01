@@ -3,7 +3,7 @@ import { useState } from "react";
 import { buildIflinkProfileUrl } from "@aihot/contracts/iflink-profile";
 import { IconFlame, IconHeart, IconMessage } from "../../components/icons";
 import { monthDayTime } from "../../lib/format";
-import { resolveForumAssetUrl } from "../../lib/forum-assets";
+import { resolveForumAssetUrl, resolveSafeForumImageUrl } from "../../lib/forum-assets";
 import type { ForumPostListItem } from "../../lib/forum.server";
 
 export function ForumPostCard({
@@ -17,13 +17,13 @@ export function ForumPostCard({
 }) {
   const author = post.author?.display_name ?? post.author?.username ?? "匿名";
   const authorProfileUrl = buildIflinkProfileUrl(post.author, iflinkProfileBase);
-  const avatarSrc = post.author?.avatar_url ? resolveForumAssetUrl(post.author.avatar_url, forumBase) : null;
+  const avatarSrc = resolveSafeForumImageUrl(post.author?.avatar_url, forumBase);
   const postHref = `${forumBase}/posts/${post.id}`;
 
   return (
     <article className="card card-hover relative rounded-panel p-4">
       <div className="flex items-center gap-1.5 text-[12px] text-ink-4">
-        {post.pinned_at && <span className="chip relative z-10 border-accent/50 bg-accent-soft text-accent">置顶</span>}
+        {post.pinned_at && <span className="chip border-accent/50 bg-accent-soft text-accent">置顶</span>}
         {authorProfileUrl ? (
           <a
             href={authorProfileUrl}

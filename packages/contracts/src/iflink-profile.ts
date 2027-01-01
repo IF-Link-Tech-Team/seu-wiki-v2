@@ -5,6 +5,18 @@ export const IFLINK_UUID_PATTERN =
 
 export const IFLINK_USERNAME_PATTERN = /^[a-z0-9_-]{3,24}$/;
 
+export const IFLINK_RESERVED_USERNAMES: ReadonlySet<string> = new Set([
+  "about", "account", "accounts", "activities", "activity", "admin", "api", "app", "auth",
+  "blog", "bootstrap", "campus", "competitions", "contact", "dashboard", "docs", "explore",
+  "feed", "forum", "forums", "guide", "help", "home", "ifbase", "iflab", "iflink", "internal",
+  "invite", "legal", "login", "logout", "me", "media", "members", "messages", "monthly",
+  "notifications", "oauth", "openid", "org", "orgs", "people", "post", "posts", "privacy",
+  "profile", "profiles", "project", "projects", "register", "root", "search", "security",
+  "settings", "share", "signin", "signout", "signup", "static", "status", "submit", "support",
+  "system", "tag", "tags", "team", "teams", "terms", "tutorials", "user", "users", "wall",
+  "wiki", "www",
+]);
+
 export interface MemberActivityItem {
   id: string;
   kind: string;
@@ -62,8 +74,15 @@ export function buildIflinkProfileUrl(
 ): string | null {
   if (!target) return null;
   const base = normalizeIflinkProfileBase(baseUrl);
-  const rawUsername = typeof target.username === "string" ? target.username.trim().toLowerCase() : "";
-  if (rawUsername && IFLINK_USERNAME_PATTERN.test(rawUsername)) {
+  const rawUsername =
+    typeof target.username === "string"
+      ? target.username.trim().toLowerCase().replace(/^@+/, "")
+      : "";
+  if (
+    rawUsername &&
+    IFLINK_USERNAME_PATTERN.test(rawUsername) &&
+    !IFLINK_RESERVED_USERNAMES.has(rawUsername)
+  ) {
     return `${base}/@${encodeURIComponent(rawUsername)}`;
   }
   const rawId = typeof target.id === "string" ? target.id.trim() : "";

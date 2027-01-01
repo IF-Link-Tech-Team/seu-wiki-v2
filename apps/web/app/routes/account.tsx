@@ -231,34 +231,35 @@ export default function AccountPage() {
                   href={iflinkProfileHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-opacity hover:opacity-85"
-                  aria-label="查看 IF.Link 主页"
+                  className="group flex min-w-0 items-center gap-3"
                 >
-                  <IconUsers size={20} />
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-opacity group-hover:opacity-85">
+                    <IconUsers size={20} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[16px] font-semibold text-ink group-hover:text-accent group-hover:underline">
+                        {displayName}
+                      </span>
+                      <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
+                    </span>
+                    {data.member.email && <span className="mt-0.5 block truncate text-[13px] text-ink-3">{data.member.email}</span>}
+                  </span>
                 </a>
               ) : (
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                  <IconUsers size={20} />
-                </span>
+                <>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                    <IconUsers size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[16px] font-semibold text-ink">{displayName}</span>
+                      <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
+                    </div>
+                    {data.member.email && <p className="mt-0.5 truncate text-[13px] text-ink-3">{data.member.email}</p>}
+                  </div>
+                </>
               )}
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  {iflinkProfileHref ? (
-                    <a
-                      href={iflinkProfileHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="truncate text-[16px] font-semibold text-ink hover:text-accent hover:underline"
-                    >
-                      {displayName}
-                    </a>
-                  ) : (
-                    <span className="truncate text-[16px] font-semibold text-ink">{displayName}</span>
-                  )}
-                  <span className="chip border-accent/30 bg-accent-soft text-accent">IF.Link 已登录</span>
-                </div>
-                {data.member.email && <p className="mt-0.5 truncate text-[13px] text-ink-3">{data.member.email}</p>}
-              </div>
             </div>
             <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
               {iflinkProfileHref && (

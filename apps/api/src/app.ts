@@ -89,8 +89,9 @@ export async function buildApp(): Promise<FastifyInstance> {
   registerV1Fallbacks(app);
 
   app.setNotFoundHandler((req, reply) => {
-    if ((req.raw.url ?? "").startsWith("/api/")) {
-      return sendProblem(req, reply, { status: 404, code: "not_found", detail: "No such endpoint." });
+    const rawUrl = req.raw.url ?? "";
+    if (rawUrl.startsWith("/api/") || rawUrl.startsWith("/internal/")) {
+      return sendProblem(req, reply, { status: 404, code: "not_found", detail: "No such endpoint.", cacheControl: "private, no-store" });
     }
     return reply.code(404).type("text/plain; charset=utf-8").header("Cache-Control", "public, max-age=60").send("Not found");
   });
