@@ -9,6 +9,13 @@ import {
 import { cookie, createAdminSessionForIdentity, endSession, parseCookies, SESSION_COOKIE as ADMIN_SESSION_COOKIE, SESSION_DAYS as ADMIN_SESSION_DAYS } from "@aihot/backend/admin/auth";
 import { sql } from "@aihot/backend/db";
 import { evictRevocationCache, forwardRevocation, resolveAccountsUuid } from "@aihot/backend/member/accounts";
+import {
+  getPublicMemberActivity,
+  MemberActivityAuthError,
+  memberActivityConfig,
+  parseMemberActivityQuery,
+  verifyMemberActivityToken,
+} from "@aihot/backend/member/activity";
 import { createMemberSession, endMemberSession, MEMBER_SESSION_COOKIE, MEMBER_SESSION_DAYS, memberPrincipal, updateMemberProfile, upsertMember } from "@aihot/backend/member/auth";
 import { memberAuthConfig, type MemberAuthConfig } from "@aihot/backend/member/config";
 import { deleteSubscriptionProfile, parseSubscriptionProfile, readSubscriptionProfile, saveSubscriptionProfile, SubscriptionProfileConflict, subscriptionExperimentEnabled } from "@aihot/backend/member/subscription-profile";
@@ -17,6 +24,7 @@ import { SlidingWindowLimiter } from "../http/rate-limit.ts";
 import { sendProblem } from "../http/respond.ts";
 
 const backchannelLogoutLimiter = new SlidingWindowLimiter({ max: 60, windowMs: 60_000 });
+const memberActivityLimiter = new SlidingWindowLimiter({ max: 120, windowMs: 60_000 });
 
 /** 合同包按 Fetch 的 Request 写（headers.get）；Fastify 的 headers 是平面对象，适配一层。 */
 function originMatches(req: FastifyRequest, baseUrl: string): boolean {
@@ -257,5 +265,47 @@ export function registerMember(app: FastifyInstance) {
       if (error instanceof SubscriptionProfileConflict) return sendProblem(req, reply, { status: 409, code: "revision_conflict", detail: "画像已在另一页面更新，请重新读取后修改。" });
       throw error;
     }
+  });
+
+  // Federated Pull v2：供 IF.Link 统一主页（iflink.tech）经 Logto M2M 拉取成员公开动态。
+  app.get("/internal/v1/member-activity", async (req, reply) => {
+    reply.header("Cache-Control", "private, no-store").header("Vary", "Authorization");
+    const rate = memberActivityLimiter.take(String(req.ip ?? ""));
+    if (!rate.allowed) {
+      return reply.code(429).header("Retry-After", String(rate.retryAfter)).send({ error: "rate_limited" });
+    }
+    const cfg = memberActivityConfig();
+    if (!cfg) {
+      return sendProblem(req, reply, {
+        status: 503,
+        code: "member_activity_unavailable",
+        detail: "成员生态动态接口未启用",
+        cacheControl: "private, no-store",
+      });
+    }
+    try {
+      await verifyMemberActivityToken(cfg, req.headers.authorization);
+    } catch (error) {
+      if (error instanceof MemberActivityAuthError) {
+        return sendProblem(req, reply, {
+          status: error.status,
+          code: error.code,
+          detail: error.message,
+          cacheControl: "private, no-store",
+        });
+      }
+      throw error;
+    }
+    const parsed = parseMemberActivityQuery((req.query ?? {}) as Record<string, unknown>);
+    if (!parsed) {
+      return sendProblem(req, reply, {
+        status: 400,
+        code: "invalid_user_id",
+        detail: "user_id must be a valid Accounts UUID.",
+        cacheControl: "private, no-store",
+      });
+    }
+    const activity = await getPublicMemberActivity(parsed.userId, parsed.limit);
+    return reply.send(activity);
   });
 }
